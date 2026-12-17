@@ -1,4 +1,4 @@
-from odoo import models, fields, api, exceptions, http
+from odoo import models, fields, api, exceptions, http, _
 import json
 from collections import defaultdict
 
@@ -125,6 +125,9 @@ class ResUsers(models.Model):
                         'new_value': str(new_value),
                     })
 
+        if vals.keys() & {'role_user_ids', 'direct_group_additions', 'direct_group_exclusions'}:
+            self.env['rbac.temporary.access']._drop_stale(self)
+
         # If role groups changed, update all users with those roles
         if roles_groups_changing:
             affected_users = self.env['res.users']
@@ -150,6 +153,57 @@ class ResUsers(models.Model):
                     user._initialize_group_tracking()
 
         return result
+
+    def copy_data(self, default=None):
+        """Temporary access belongs to one person: a duplicated user does not get it."""
+        vals_list = super().copy_data(default=default)
+        for user, vals in zip(self.with_context(active_test=False), vals_list):
+            end_dates = self.env['rbac.temporary.access']._end_dates(user)
+            for field_name, skipped_ids in (
+                ('role_user_ids', set(end_dates['role'])),
+                ('direct_group_additions', set(end_dates['extra'])),
+                ('direct_group_exclusions', set(end_dates['exclude'])),
+                ('group_ids', set(user._temporary_only_groups().ids)),
+            ):
+                if skipped_ids and field_name in vals and field_name not in (default or {}):
+                    vals[field_name] = [(6, 0, [i for i in user[field_name].ids if i not in skipped_ids])]
+        return vals_list
+
+    def _temporary_only_groups(self):
+        """Groups the user has only through temporary roles or extras."""
+        self.ensure_one()
+        end_dates = self.env['rbac.temporary.access']._end_dates(self)
+        group_ids = []
+        for group_id, sources in self._get_group_sources().items():
+            group_id = int(group_id)
+            temporary = {'role_%s' % role_id for role_id in end_dates['role']}
+            if group_id in end_dates['extra']:
+                temporary.add('direct_add')
+            if sources and temporary.issuperset(sources):
+                group_ids.append(group_id)
+        return self.env['res.groups'].browse(group_ids).exists()
+
+    def set_access_end_date(self, kind, target_id, expires_on=False):
+        """Change until when the user keeps a role ('role') or an extra permission ('extra')."""
+        self.ensure_one()
+        field_name = {'role': 'role_user_ids', 'extra': 'direct_group_additions'}.get(kind)
+        target = field_name and self.with_context(active_test=False)[field_name].filtered(
+            lambda record: record.id == target_id)
+        if not target:
+            raise exceptions.UserError(_("%s no longer has this access.", self.name))
+        TemporaryAccess = self.env['rbac.temporary.access']
+        expires_on = TemporaryAccess._parse_end_date(expires_on)
+        audit = self.env['rbac.audit'].create_log(self, 'Update End Date -> %s' % target.name)
+        # Changes nothing, but requires the right to give this access: users may edit their own
+        # record, so a plain check_access('write') would let them prolong what they were given.
+        self.with_context(rbac_audit=audit.id).write({field_name: [(4, target.id)]})
+        TemporaryAccess._set_end_date(self, kind, target.ids, expires_on)
+        return True
+
+    def _removal_audit_method(self, method, name):
+        if self.env.context.get('rbac_expired'):
+            method = '%s (expired)' % method
+        return '%s -> %s' % (method, name)
 
     def _get_rbac_auto_audit_method(self, vals):
         self.ensure_one()
@@ -278,6 +332,7 @@ class ResUsers(models.Model):
         self.write({
             'direct_group_additions': [(4, g.id) for g in direct_group_additions],
         })
+        self.env['rbac.temporary.access']._set_end_date(self, 'extra', direct_group_additions.ids, False)
         self._recompute_all_groups()
 
     def revoke_all_permissions(self):
@@ -298,10 +353,11 @@ class ResUsers(models.Model):
             'group_sources': json.dumps({}),
         })
 
-    def assign_role(self, role_id):
+    def assign_role(self, role_id, expires_on=False):
+        """Assign a role to the user, until ``expires_on`` when it is given"""
         role = self.browse(role_id)
-        """Assign a role to the user with proper tracking"""
         self.ensure_one()
+        expires_on = self.env['rbac.temporary.access']._parse_end_date(expires_on)
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Add Role -> %s' % role.name)
         self = self.with_context(rbac_audit=rbac_audit.id)
 
@@ -328,13 +384,14 @@ class ResUsers(models.Model):
 
         self._set_group_sources(sources)
         self._apply_groups_from_sources(sources)
+        self.env['rbac.temporary.access']._set_end_date(self, 'role', role.ids, expires_on)
         return True
 
     def remove_role(self, role_id):
         role = self.browse(role_id)
         """Remove a role and only remove groups not needed by other sources"""
         self.ensure_one()
-        rbac_audit = self.env['rbac.audit'].create_log(self, 'Remove Role -> %s' % role.name)
+        rbac_audit = self.env['rbac.audit'].create_log(self, self._removal_audit_method('Remove Role', role.name))
         self = self.with_context(rbac_audit=rbac_audit.id)
 
         self = self.with_context(active_test=False)
@@ -359,10 +416,11 @@ class ResUsers(models.Model):
         self._apply_groups_from_sources(sources)
         return True
 
-    def add_direct_group_additions(self, group_id):
-        """Add a group directly (not through role)"""
+    def add_direct_group_additions(self, group_id, expires_on=False):
+        """Add a group directly (not through role), until ``expires_on`` when it is given"""
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
+        expires_on = self.env['rbac.temporary.access']._parse_end_date(expires_on)
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Add Extra -> %s' % group.name)
         self = self.with_context(rbac_audit=rbac_audit.id)
 
@@ -393,13 +451,14 @@ class ResUsers(models.Model):
 
         self._set_group_sources(sources)
         self._apply_groups_from_sources(sources)
+        self.env['rbac.temporary.access']._set_end_date(self, 'extra', group.ids, expires_on)
         return True
 
     def remove_direct_group_additions(self, group_id):
         """Remove a direct group addition (doesn't exclude, just removes the override)"""
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
-        rbac_audit = self.env['rbac.audit'].create_log(self, 'Remove Extra -> %s' % group.name)
+        rbac_audit = self.env['rbac.audit'].create_log(self, self._removal_audit_method('Remove Extra', group.name))
         self = self.with_context(rbac_audit=rbac_audit.id)
 
         if self.is_user_role:
@@ -425,10 +484,11 @@ class ResUsers(models.Model):
         self._apply_groups_from_sources(sources)
         return True
 
-    def add_direct_group_exclusions(self, group_id):
-        """Exclude a group (overrides roles)"""
+    def add_direct_group_exclusions(self, group_id, expires_on=False):
+        """Exclude a group (overrides roles), until ``expires_on`` when it is given"""
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
+        expires_on = self.env['rbac.temporary.access']._parse_end_date(expires_on)
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Add Exclude -> %s' % group.name)
         self = self.with_context(rbac_audit=rbac_audit.id)
 
@@ -453,13 +513,14 @@ class ResUsers(models.Model):
         self._set_group_sources(sources)
         self._apply_groups_from_sources(sources)
         self._recompute_all_groups()
+        self.env['rbac.temporary.access']._set_end_date(self, 'exclude', group.ids, expires_on)
         return True
 
     def remove_direct_group_exclusions(self, group_id):
         """Remove a group exclusion (allows role-based groups to apply again)"""
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
-        rbac_audit = self.env['rbac.audit'].create_log(self, 'Remove Exclude -> %s' % group.name)
+        rbac_audit = self.env['rbac.audit'].create_log(self, self._removal_audit_method('Remove Exclude', group.name))
         self = self.with_context(rbac_audit=rbac_audit.id)
 
         if self.is_user_role:

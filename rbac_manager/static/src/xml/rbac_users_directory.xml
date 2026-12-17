@@ -256,6 +256,10 @@
                     </div>
 
                     <div class="ud_create_section">
+                        <RBACAccessPeriod t-if="this.state.createOpen" period="this.state.period" label="'Access period of these roles and permissions'"/>
+                    </div>
+
+                    <div class="ud_create_section">
                         <div class="ud_section_label">Security</div>
                         <div class="ud_form_grid">
                             <div class="ud_form_group">
@@ -339,6 +343,7 @@
                                                t-on-change="(ev) => this.togglePanelRole(role.id, ev)"/>
                                         <span t-out="role.name"/>
                                         <small t-att-title="role.permissions_count + ' permissions'" t-out="role.permissions_count"/>
+                                        <span t-if="this.panelRoleEndDate(role.id)" class="rbac_end_date temporary" t-out="this.panelRoleEndDate(role.id)"/>
                                     </label>
                                     <div t-if="!this.panelRoles.length" class="ud_empty_inner compact">No roles match your search.</div>
                                 </div>
@@ -397,7 +402,7 @@
                                         </summary>
                                         <div class="ud_perm_list">
                                             <t t-foreach="cat.permissions || []" t-as="perm" t-key="perm.id + '-' + perm.type">
-                                                <div class="ud_perm"><i t-att-class="perm.dot"/><span t-out="perm.full_name"/><b t-out="perm.status"/></div>
+                                                <div class="ud_perm"><i t-att-class="perm.dot"/><span t-out="perm.full_name"/><span t-if="perm.expires_on" class="rbac_end_date temporary" t-out="this.endDateLabel(perm.expires_on)"/><b t-out="perm.status"/></div>
                                             </t>
                                         </div>
                                     </details>
@@ -408,7 +413,7 @@
                             <div class="ud_perm_list single">
                                 <t t-if="!this.panelPermissions.length"><div class="ud_empty_inner">No permissions in this group.</div></t>
                                 <t t-foreach="this.panelPermissions" t-as="perm" t-key="perm.id + '-' + perm.type">
-                                    <div class="ud_perm"><i t-att-class="perm.dot"/><span t-out="perm.full_name"/><b t-out="perm.status"/></div>
+                                    <div class="ud_perm"><i t-att-class="perm.dot"/><span t-out="perm.full_name"/><span t-if="perm.expires_on" class="rbac_end_date temporary" t-out="this.endDateLabel(perm.expires_on)"/><b t-out="perm.status"/></div>
                                 </t>
                             </div>
                         </t>
@@ -512,7 +517,7 @@
                         </div>
                         <div class="ud_form_group"><label>Application / Module</label><select class="ud_input" t-ref="this.categoryRef" t-on-change="(ev) => this.onRequestCategory(ev)"><option value="">Select module...</option><t t-foreach="this.requestCategories" t-as="cat" t-key="cat"><option t-att-value="cat"><t t-out="cat"/></option></t></select></div>
                         <div class="ud_form_group"><label>Specific Permission</label><select class="ud_input" t-ref="this.groupRef"><option value="">Select permission...</option><t t-foreach="this.requestGroups" t-as="group" t-key="group.id"><option t-att-value="group.id"><t t-out="group.full_name"/></option></t></select></div>
-                        <div class="ud_form_group"><label>Duration</label><div t-att-class="'ud_duration' + (this.state.durationType === 'temporary' ? ' three' : '')"><select class="ud_input" t-ref="this.durationRef" t-on-change="(ev) => this.onDurationType(ev)"><option value="permanent">Permanent</option><option value="temporary">Temporary</option></select><t t-if="this.state.durationType === 'temporary'"><input class="ud_input" type="number" min="1" value="1" t-ref="this.durationValueRef"/><select class="ud_input" t-ref="this.durationUnitRef"><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option><option value="months">Months</option><option value="years">Years</option></select></t></div></div>
+                        <div class="ud_form_group"><label>Duration</label><div t-att-class="'ud_duration' + (this.state.durationType === 'temporary' ? ' three' : '')"><select class="ud_input" t-ref="this.durationRef" t-on-change="(ev) => this.onDurationType(ev)"><option value="permanent">Permanent</option><option value="temporary">Temporary</option></select><t t-if="this.state.durationType === 'temporary'"><input class="ud_input" type="number" min="1" value="1" t-ref="this.durationValueRef"/><select class="ud_input" t-ref="this.durationUnitRef"><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days" selected="selected">Days</option><option value="months">Months</option><option value="years">Years</option></select></t></div></div>
                         <div class="ud_form_group"><label>Reason</label><textarea class="ud_input" rows="3" t-ref="this.reasonRef" placeholder="Explain why this permission is needed."/></div>
                     </div>
                     <div class="ud_modal_footer"><button t-on-click="this.closeRequestModal">Cancel</button><button class="primary" t-on-click="this.submitRequest" t-att-disabled="this.state.saving ? 'disabled' : undefined">Submit Request</button></div>
@@ -522,8 +527,8 @@
             <div t-att-class="'ud_modal_overlay' + (this.state.cloneModalOpen ? ' open' : '')" t-on-click.self="this.closeCloneModal">
                 <div class="ud_modal small">
                     <div class="ud_modal_head"><h2>Clone Permissions</h2><button t-on-click="this.closeCloneModal"><i class="fa fa-times"/></button></div>
-                    <div class="ud_modal_body"><div class="ud_form_group"><label>Clone From</label><select class="ud_input" t-ref="this.cloneUserRef"><t t-foreach="this.state.users.filter((u) => !this.state.activeUser || u.id !== this.state.activeUser.id)" t-as="user" t-key="user.id"><option t-att-value="user.id"><t t-out="user.name"/></option></t></select></div></div>
-                    <div class="ud_modal_footer"><button t-on-click="this.closeCloneModal">Cancel</button><button class="primary" t-on-click="this.clonePermissions">Clone</button></div>
+                    <div class="ud_modal_body"><div class="ud_form_group"><label>Clone From</label><select class="ud_input" t-ref="this.cloneUserRef"><t t-foreach="this.state.users.filter((u) => !this.state.activeUser || u.id !== this.state.activeUser.id)" t-as="user" t-key="user.id"><option t-att-value="user.id"><t t-out="user.name"/></option></t></select></div><RBACAccessPeriod period="this.state.period"/></div>
+                    <div class="ud_modal_footer"><button t-on-click="this.closeCloneModal">Cancel</button><button class="primary" t-on-click="this.clonePermissions" t-att-disabled="!this.isPeriodValid">Clone</button></div>
                 </div>
             </div>
 
@@ -538,6 +543,7 @@
                         <button t-on-click="this.closeRoleModal"><i class="fa fa-times"/></button>
                     </div>
                     <div class="ud_modal_body">
+                        <RBACAccessPeriod period="this.state.period" label="'Access period of newly assigned roles'"/>
                         <div class="ud_role_toolbar">
                             <div class="ud_search compact"><i class="fa fa-search"/><input type="text" placeholder="Search roles..." t-on-input="(ev) => this.onRoleSearch(ev)"/></div>
                             <div class="ud_segmented">
@@ -563,7 +569,7 @@
                             </t>
                         </div>
                     </div>
-                    <div class="ud_modal_footer"><button t-on-click="this.closeRoleModal">Cancel</button><button class="primary" t-on-click="this.applyRoles"><t t-if="this.state.roleModalMode === 'bulk'">Assign Roles</t><t t-else="">Apply Roles</t></button></div>
+                    <div class="ud_modal_footer"><button t-on-click="this.closeRoleModal">Cancel</button><button class="primary" t-on-click="this.applyRoles" t-att-disabled="!this.isPeriodValid"><t t-if="this.state.roleModalMode === 'bulk'">Assign Roles</t><t t-else="">Apply Roles</t></button></div>
                 </div>
             </div>
 
@@ -589,6 +595,7 @@
                             <button t-att-class="this.state.permissionStateFilter === 'excluded' ? 'active excluded' : 'excluded'" t-on-click="() => this.setPermissionStateFilter('excluded')"><strong t-out="this.permissionSummary.excluded"/><span>Excluded</span></button>
                             <button t-att-class="this.state.permissionStateFilter === 'none' ? 'active' : ''" t-on-click="() => this.setPermissionStateFilter('none')"><strong t-out="this.permissionSummary.unassigned"/><span>Unassigned</span></button>
                         </div>
+                        <RBACAccessPeriod period="this.state.period" label="'Access period of newly granted permissions'"/>
                         <div class="ud_perm_tools">
                             <div class="ud_search compact"><i class="fa fa-search"/><input type="text" placeholder="Search permissions..." t-on-input="(ev) => this.onPermissionSearch(ev)"/></div>
                             <select class="ud_select" t-on-change="(ev) => this.onPermissionCategory(ev)">
@@ -616,7 +623,7 @@
                             </t>
                         </div>
                     </div>
-                    <div class="ud_modal_footer"><button t-on-click="this.closePermissionModal">Cancel</button><button class="primary" t-on-click="this.applyPermissions">Apply Permissions</button></div>
+                    <div class="ud_modal_footer"><button t-on-click="this.closePermissionModal">Cancel</button><button class="primary" t-on-click="this.applyPermissions" t-att-disabled="!this.isPeriodValid">Apply Permissions</button></div>
                 </div>
             </div>
         </div>

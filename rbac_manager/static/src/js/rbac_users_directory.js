@@ -6,6 +6,9 @@ import {download} from "@web/core/network/download";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
+import {
+    RBACAccessPeriod, RBACGrantDialog, accessPeriodValue, formatEndDate, isAccessPeriodValid, newAccessPeriod,
+} from "@rbac_manager/js/access_period";
 
 const COLORS = ["#3a5bd9", "#7c3aed", "#16a34a", "#ea580c", "#0891b2", "#d99a00", "#0d9488"];
 
@@ -23,6 +26,7 @@ function pickColor(seed) {
 
 export class RBACUsersDirectory extends Component {
     static template = "rbac.UsersDirectory";
+    static components = {RBACAccessPeriod};
     props = useProps();
 
     setup() {
@@ -68,6 +72,8 @@ export class RBACUsersDirectory extends Component {
             requestType: "grant",
             requestCategory: "",
             durationType: "permanent",
+            // end date of what is given in the open popup or in the create drawer
+            period: newAccessPeriod(),
             roleModalOpen: false,
             roleModalMode: "single",
             selectedRoleIds: [],
@@ -303,6 +309,7 @@ export class RBACUsersDirectory extends Component {
         this.state.createErrors = {};
         this.state.createPermissionSearch = "";
         this.state.createPermissionCategory = "";
+        this.state.period = newAccessPeriod();
         this.state.createOpen = true;
         this.state.actionOpen = false;
         this.state.listActionOpen = false;
@@ -423,10 +430,14 @@ export class RBACUsersDirectory extends Component {
             this.notification.add(_t("Complete the highlighted required fields."), {type: "warning"});
             return;
         }
+        if (!this.isPeriodValid) {
+            this.notification.add(_t("Choose an end date in the future."), {type: "warning"});
+            return;
+        }
         this.state.saving = true;
         try {
             const card = await this.orm.call("rbac.model", "create_rbac_user_from_directory", [], {
-                values: this.state.createUser,
+                values: {...this.state.createUser, expires_on: accessPeriodValue(this.state.period)},
             });
             this.notification.add(_t("User created."), {type: "success"});
             this.state.createOpen = false;
@@ -507,19 +518,53 @@ export class RBACUsersDirectory extends Component {
     async togglePanelRole(roleId, ev) {
         const user = this.state.activeUser;
         if (!user || this.state.saving) return;
-        const assign = ev.target.checked;
+        const checkbox = ev.target;
+        if (checkbox.checked) {
+            // ticked for real once the period is confirmed
+            checkbox.checked = false;
+            const role = this.state.roles.find((item) => item.id === roleId);
+            this.dialog.add(RBACGrantDialog, {
+                title: _t("Assign Role"),
+                subject_name: role?.name || "",
+                target_name: user.name,
+                confirmLabel: _t("Assign"),
+                cancelLabel: _t("Cancel"),
+                confirm: (expiresOn) =>
+                    this.savePanelRole(checkbox, true, "assign_role", user.id, {role_id: roleId, expires_on: expiresOn}),
+                cancel: () => {},
+            });
+            return;
+        }
+        await this.savePanelRole(checkbox, false, "remove_role", user.id, {role_id: roleId});
+    }
+
+    async savePanelRole(checkbox, assign, method, userId, kwargs) {
         this.state.saving = true;
         try {
-            await this.orm.call("res.users", assign ? "assign_role" : "remove_role", [user.id], {role_id: roleId});
+            await this.orm.call("res.users", method, [userId], kwargs);
+            checkbox.checked = assign;
             await this.refreshActiveUser();
             this.notification.add(assign ? _t("Role assigned.") : _t("Role removed."), {type: "success"});
         } catch (error) {
             // not saved: put the tick back as it was
-            ev.target.checked = !assign;
+            checkbox.checked = !assign;
             throw error;
         } finally {
             this.state.saving = false;
         }
+    }
+
+    get isPeriodValid() {
+        return isAccessPeriodValid(this.state.period);
+    }
+
+    /** "Until ..." of a role or extra permission of the open user, empty when permanent. */
+    endDateLabel(expiresOn) {
+        return expiresOn ? formatEndDate(expiresOn) : "";
+    }
+
+    panelRoleEndDate(roleId) {
+        return this.endDateLabel(this.state.activeUser?.roles?.find((role) => role.id === roleId)?.expires_on);
     }
 
     setPermTab(tab) {
@@ -573,6 +618,8 @@ export class RBACUsersDirectory extends Component {
                     group_id: groupId,
                     type: this.state.requestType,
                     description,
+                    duration_value: duration === "temporary" ? Number(durationValue || 1) : 0,
+                    duration_unit: durationUnit || "days",
                 },
             });
             if (result.error) {
@@ -684,6 +731,7 @@ export class RBACUsersDirectory extends Component {
     }
 
     openCloneModal() {
+        this.state.period = newAccessPeriod();
         this.state.cloneModalOpen = true;
         this.state.actionOpen = false;
     }
@@ -698,6 +746,7 @@ export class RBACUsersDirectory extends Component {
         const result = await this.orm.call("rbac.model", "clone_groups_from_user", [], {
             user_id: this.state.activeUser.id,
             clone_user_id: cloneUserId,
+            expires_on: accessPeriodValue(this.state.period),
         });
         if (result?.error) {
             this.notification.add(result.message || result.error, {type: "danger"});
@@ -713,6 +762,7 @@ export class RBACUsersDirectory extends Component {
         this.state.roleModalMode = "single";
         this.state.roleSearch = "";
         this.state.roleFilter = "all";
+        this.state.period = newAccessPeriod();
         this.state.roleModalOpen = true;
         this.state.actionOpen = false;
     }
@@ -722,6 +772,7 @@ export class RBACUsersDirectory extends Component {
         this.state.selectedRoleIds = [];
         this.state.roleSearch = "";
         this.state.roleFilter = "all";
+        this.state.period = newAccessPeriod();
         this.state.roleModalOpen = true;
         this.state.listActionOpen = false;
     }
@@ -769,6 +820,7 @@ export class RBACUsersDirectory extends Component {
 
     openSelectedCloneModal() {
         if (!this.setActiveSelectedUser()) return;
+        this.state.period = newAccessPeriod();
         this.state.cloneModalOpen = true;
         this.state.listActionOpen = false;
     }
@@ -780,6 +832,7 @@ export class RBACUsersDirectory extends Component {
         this.state.permissionSearch = "";
         this.state.permissionCategory = "";
         this.state.permissionStateFilter = "all";
+        this.state.period = newAccessPeriod();
         this.state.permissionModalOpen = true;
         this.state.listActionOpen = false;
     }
@@ -836,12 +889,15 @@ export class RBACUsersDirectory extends Component {
     }
 
     async applyRoles() {
+        const expiresOn = accessPeriodValue(this.state.period);
         if (this.state.roleModalMode === "bulk") {
             const userIds = [...this.state.selectedUserIds];
             const roleIds = [...this.state.selectedRoleIds];
             for (const userId of userIds) {
-                for (const roleId of roleIds) {
-                    await this.orm.call("res.users", "assign_role", [userId], {role_id: roleId});
+                // keep the period of the roles they already have
+                const current = (this.state.users.find((user) => user.id === userId)?.roles || []).map((role) => role.id);
+                for (const roleId of roleIds.filter((id) => !current.includes(id))) {
+                    await this.orm.call("res.users", "assign_role", [userId], {role_id: roleId, expires_on: expiresOn});
                 }
             }
             this.notification.add(_t("Roles assigned to selected users."), {type: "success"});
@@ -855,7 +911,7 @@ export class RBACUsersDirectory extends Component {
         const target = new Set(this.state.selectedRoleIds);
         for (const roleId of target) {
             if (!current.has(roleId)) {
-                await this.orm.call("res.users", "assign_role", [user.id], {role_id: roleId});
+                await this.orm.call("res.users", "assign_role", [user.id], {role_id: roleId, expires_on: expiresOn});
             }
         }
         for (const roleId of current) {
@@ -927,6 +983,7 @@ export class RBACUsersDirectory extends Component {
         this.state.permissionSearch = "";
         this.state.permissionCategory = "";
         this.state.permissionStateFilter = "all";
+        this.state.period = newAccessPeriod();
         this.state.permissionModalOpen = true;
         this.state.actionOpen = false;
     }
@@ -1002,7 +1059,10 @@ export class RBACUsersDirectory extends Component {
         }
         for (const groupId of targetExtra) {
             if (!currentExtra.has(groupId)) {
-                await this.orm.call("res.users", "add_direct_group_additions", [user.id], {group_id: groupId});
+                await this.orm.call("res.users", "add_direct_group_additions", [user.id], {
+                    group_id: groupId,
+                    expires_on: accessPeriodValue(this.state.period),
+                });
             }
         }
         for (const groupId of targetExcluded) {

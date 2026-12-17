@@ -18,6 +18,9 @@ export class RBACRevokeAllPermissions extends ConfirmationDialog {
         super.setup();
         this.accepted = 0;
     }
+    get roleNames() {
+        return (this.props.assigned_roles || []).map((role) => role.name).join(", ");
+    }
     accept_toggle(){
         this.accepted = !this.accepted;
         render(this);

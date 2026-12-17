@@ -43,7 +43,7 @@
                                 <div class="detail-name">Assigned Roles</div>
                                 <div class="detail-count">
                                     <t t-out="this.props.assigned_roles.length"/>
-                                    roles (<t t-out="this.props.assigned_roles.map(item => item.name).join(', ');"/>)
+                                    roles (<t t-out="this.roleNames"/>)
                                 </div>
                             </div>
                             <div class="detail-remove">✕</div>

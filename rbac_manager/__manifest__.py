@@ -30,6 +30,7 @@ Improve your ERP security. Hassle-free.""",
     "data": [
         'security/groups.xml',
         'security/ir.access.csv',
+        'data/ir_cron.xml',
         'views/res_users_views_user_roles.xml',
         'views/res_users_views_user_permissions.xml',
         'views/res_users_views_manage_permissions.xml',
