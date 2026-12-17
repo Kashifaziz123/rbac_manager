@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
+from dateutil.relativedelta import relativedelta
+
 from odoo import api, fields, models, exceptions, _
 import json
+
+DURATION_UNITS = ('minutes', 'hours', 'days', 'months', 'years')
 
 
 class RequestRbacPermission(models.Model):
@@ -17,6 +21,9 @@ class RequestRbacPermission(models.Model):
     state = fields.Selection(
         [('pending', 'pending'), ('approved', 'approved'), ('denied', 'denied')], string="State",
         default='pending')
+    # How long the access lasts, counted from the approval. 0: permanent.
+    duration_value = fields.Integer(string='Duration')
+    duration_unit = fields.Selection([(unit, unit) for unit in DURATION_UNITS], string='Duration Unit', default='days')
 
     def _compute_inverse_implied_ids(self, max_depth=10):
         """Compute groups that imply the selected group (via implied_by_ids chain)."""
@@ -48,10 +55,26 @@ class RequestRbacPermission(models.Model):
 
     def assign_permission_type(self):
         self.ensure_one()
-        if self.type == 'grant':
-            self.user_id.add_direct_group_additions(self.group_id.id)
-        elif self.type == 'deny':
-            self.user_id.add_direct_group_exclusions(self.group_id.id)
+        user, group = self.user_id, self.group_id
+        expires_on = False
+        if self.duration_value > 0:
+            expires_on = fields.Datetime.now() + relativedelta(
+                **{self.duration_unit or 'days': self.duration_value})
+        kind, given = {
+            'grant': ('extra', user.direct_group_additions),
+            'deny': ('exclude', user.direct_group_exclusions),
+        }.get(self.type, (False, False))
+        if not kind:
+            return
+        if expires_on and group in given:
+            # Already given: a temporary request may prolong it, never shorten it.
+            current = self.env['rbac.temporary.access']._find(user, kind, group.ids)
+            if not current or current[0].expires_on >= expires_on:
+                return
+        if kind == 'extra':
+            user.add_direct_group_additions(group.id, expires_on)
+        else:
+            user.add_direct_group_exclusions(group.id, expires_on)
 
     def _request_card_values(self):
         self.ensure_one()
@@ -121,7 +144,13 @@ class RequestRbacPermission(models.Model):
             return {'error': True, 'message': _('Please select a user.')}
         if request_type not in ('grant', 'deny'):
             return {'error': True, 'message': _('Please select a request type.')}
+        duration_value = int(values.get('duration_value') or 0)
+        duration_unit = values.get('duration_unit') or 'days'
+        if not 0 <= duration_value <= 10000 or duration_unit not in DURATION_UNITS:
+            return {'error': True, 'message': _('Please enter a valid duration.')}
         record = self.sudo().create({
+            'duration_value': duration_value,
+            'duration_unit': duration_unit,
             'group_id': group_id,
             'user_id': user_id,
             'type': request_type,

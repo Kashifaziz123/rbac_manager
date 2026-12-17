@@ -1,0 +1,185 @@
+/* Permanent / Temporary choice, shared by every screen that gives access. */
+.rbac_period {
+    --rp-brand: var(--as-brand, #0F7BBD);
+    --rp-brand-soft: var(--as-brand-soft, rgba(15, 123, 189, .09));
+    --rp-brand-text: var(--as-brand-text, #0D6CA5);
+    --rp-ink: var(--as-ink, #101828);
+    --rp-muted: var(--as-muted, #64748b);
+    --rp-line: var(--as-line, #e2e8f0);
+    --rp-surface: var(--as-surface, #fff);
+    --rp-canvas: var(--as-canvas, #F4F6FA);
+    padding: 12px 14px;
+    border: 1px solid var(--rp-line);
+    border-radius: var(--as-radius, 12px);
+    background: var(--rp-surface);
+    color: var(--rp-ink);
+    font-size: 14px;
+    text-align: start;
+}
+
+.rbac_period .rp_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.rbac_period .rp_label {
+    font-weight: 600;
+}
+
+.rbac_period .rp_switch {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--rp-canvas);
+}
+
+.rbac_period .rp_switch button {
+    height: 28px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--rp-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.rbac_period .rp_switch button[aria-checked="true"] {
+    background: var(--rp-brand);
+    color: #fff;
+}
+
+.rbac_period button:focus-visible {
+    outline: 2px solid var(--rp-brand);
+    outline-offset: 1px;
+}
+
+.rbac_period .rp_body {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rp-line);
+}
+
+.rbac_period .rp_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+}
+
+.rbac_period .rp_date {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--rp-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.rbac_period .rp_date span {
+    color: inherit;
+    white-space: nowrap;
+}
+
+.rbac_period .rp_date input {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--rp-line);
+    border-radius: 9px;
+    outline: none;
+    background: var(--rp-surface);
+    color: var(--rp-ink);
+    font-size: 13px;
+}
+
+.rbac_period .rp_date input:focus {
+    border-color: var(--rp-brand);
+    box-shadow: 0 0 0 3px var(--rp-brand-soft);
+}
+
+.rbac_period .rp_presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rbac_period .rp_presets button {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--rp-line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--rp-brand-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.rbac_period .rp_presets button:hover {
+    border-color: var(--rp-brand);
+    background: var(--rp-brand-soft);
+}
+
+.rbac_period .rp_hint {
+    margin: 10px 0 0;
+    color: var(--rp-muted);
+    font-size: 12px;
+}
+
+.rbac_period .rp_error {
+    color: var(--as-danger, #E11D48);
+}
+
+/* in the list popups and the Users screen popups */
+.rbac_selection_dialog .sd_list + .rbac_period,
+.ud_perm_summary + .rbac_period {
+    margin-top: 14px;
+}
+
+.ud_modal_body > .rbac_period {
+    margin-bottom: 14px;
+}
+
+/* "Permanent" / "Until ..." next to access already given; opens the popup to change it */
+.rbac_end_date {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--as-canvas, #F4F6FA);
+    color: var(--as-muted, #64748b);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.rbac_end_date.temporary {
+    background: var(--as-warning-soft, #FFF7ED);
+    color: var(--as-warning, #B45309);
+}
+
+button.rbac_end_date:hover,
+button.rbac_end_date:focus-visible {
+    border-color: currentColor;
+    outline: none;
+}
+
+.ud_perm:has(.rbac_end_date) {
+    grid-template-columns: 14px minmax(0, 1fr) auto auto;
+}
+
+/* this page resets paddings and forces its own font on everything */
+.rbac_super_admin button.rbac_end_date {
+    padding: 2px 8px;
+}
+
+body.o_web_client div.o_action_manager div.rbac_super_admin .rbac_end_date .fa {
+    font-family: FontAwesome !important;
+}

@@ -173,6 +173,8 @@ export class RBACRequestsDashboard extends Component {
                     group_id: groupId,
                     type: this.state.requestType,
                     description,
+                    duration_value: duration === "temporary" ? Number(durationValue || 1) : 0,
+                    duration_unit: durationUnit || "days",
                 },
             });
             if (result.error) {

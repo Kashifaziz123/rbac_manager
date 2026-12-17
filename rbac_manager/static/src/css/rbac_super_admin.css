@@ -28,10 +28,12 @@ body.o_web_client div.o_action_manager div.rbac_super_admin * {
 .rbac_super_admin .header {
     background: white;
     border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 24px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
     justify-content: space-between;
     align-items: center;
 }
@@ -81,6 +83,7 @@ body.o_web_client div.o_action_manager div.rbac_super_admin * {
 
 .rbac_super_admin .header-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
@@ -135,62 +138,10 @@ body.o_web_client div.o_action_manager div.rbac_super_admin * {
     background: #d97706;
 }
 
-.rbac_super_admin .admin-toolbar {
-    background: white;
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 24px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.rbac_super_admin .toolbar-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-}
-
-.rbac_super_admin .toolbar-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #1f2937;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.rbac_super_admin .toolbar-actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
 .rbac_super_admin .btn-small {
     padding: 6px 12px;
     font-size: 12px;
     border-radius: 6px;
-}
-
-.rbac_super_admin .quick-actions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px;
-}
-
-.rbac_super_admin .quick-action {
-    padding: 12px 16px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #f9fafb;
-    cursor: pointer;
-    transition: all 0.2s;
-    text-align: center;
-    font-size: 13px;
-}
-
-.rbac_super_admin .quick-action:hover {
-    background: #f3f4f6;
-    border-color: #2563eb;
 }
 
 .rbac_super_admin .content-grid {

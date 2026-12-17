@@ -11,10 +11,10 @@
                   action="rbac_manager.act_client_rbac_users_directory" sequence="5" groups="base.group_system"/>
         <menuitem id="menu_user_roles" name="Roles" parent="rbac_manager.menu_rbac_root"
                   action="rbac_manager.act_client_rbac_roles_directory" sequence="10" groups="base.group_system"/>
-        <menuitem id="menu_access_studio" name="Access Studio" parent="rbac_manager.menu_rbac_root"
-                  action="rbac_manager.act_client_rbac_access_studio" sequence="15" groups="base.group_system"/>
         <menuitem id="menu_request_rbac_permission" name="Requests" parent="rbac_manager.menu_rbac_root"
                   action="rbac_manager.request_rbac_permission_dashboard_action" sequence="40" groups="base.group_system"/>
+        <menuitem id="menu_access_studio" name="Access Studio" parent="rbac_manager.menu_rbac_root"
+                  action="rbac_manager.act_client_rbac_access_studio" sequence="42" groups="base.group_system"/>
         <menuitem id="menu_client_action_rbac_audit" name="Audit Log" parent="rbac_manager.menu_rbac_root"
                   action="rbac_manager.view_audit_client_rbac_audit" sequence="45" groups="base.group_system"/>
         <!-- Raw technical audit views hidden from the designed RBAC menu -->

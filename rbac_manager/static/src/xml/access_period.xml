@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template">
+    <t t-name="rbac.AccessPeriod">
+        <div class="rbac_period">
+            <div class="rp_head">
+                <span class="rp_label" t-out="this.props.label || 'Access period'"/>
+                <div class="rp_switch" role="radiogroup" t-att-aria-label="this.props.label || 'Access period'">
+                    <button type="button" role="radio" t-att-aria-checked="this.props.period.temporary ? 'false' : 'true'"
+                            t-on-click="() => this.setTemporary(false)">Permanent</button>
+                    <button type="button" role="radio" t-att-aria-checked="this.props.period.temporary ? 'true' : 'false'"
+                            t-on-click="() => this.setTemporary(true)">Temporary</button>
+                </div>
+            </div>
+            <div t-if="this.props.period.temporary" class="rp_body">
+                <div class="rp_row">
+                    <label class="rp_date">
+                        <span>Ends on</span>
+                        <input type="datetime-local" t-att-min="this.minimum" t-att-value="this.props.period.until"
+                               t-on-input="(ev) => this.props.period.until = ev.target.value"/>
+                    </label>
+                    <div class="rp_presets">
+                        <button t-foreach="this.presets" t-as="preset" t-key="preset_index" type="button"
+                                t-on-click="() => this.setPreset(preset.duration)" t-out="preset.label"/>
+                    </div>
+                </div>
+                <p t-if="this.isValid" class="rp_hint">Removed automatically at this time (<t t-out="this.timezone"/>).</p>
+                <p t-else="" class="rp_hint rp_error">Choose a date and time in the future.</p>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="rbac.GrantDialog">
+        <Dialog size="'md'" title="this.props.title" contentClass="'rbac_dialog_buttons rbac_selection_dialog'" modalRef="this.modalRef">
+            <p class="sd_intro"><strong t-out="this.props.subject_name"/> for <strong t-out="this.props.target_name"/></p>
+            <RBACAccessPeriod period="this.period"/>
+            <t t-set-slot="footer">
+                <button class="btn" t-att-class="this.props.confirmClass" t-on-click="this._confirm" t-out="this.props.confirmLabel"
+                        t-att-disabled="!this.isValid"/>
+                <button t-if="this.props.cancel" class="btn btn-secondary" t-on-click="this._cancel" t-out="this.props.cancelLabel"/>
+            </t>
+        </Dialog>
+    </t>
+</templates>

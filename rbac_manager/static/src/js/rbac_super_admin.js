@@ -8,9 +8,10 @@ import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
 import {RBACGrantAllPermissions, RBACRevokeAllPermissions} from "./warning_permissions_dialog";
+import {RBACGrantDialog, formatEndDate} from "@rbac_manager/js/access_period";
 import {RBACUserActionsMenu} from "@rbac_manager/js/user_actions_menu";
 import {$} from "@rbac_manager/js/dom";
-import {render, useLayoutEffect} from "@web/owl2/utils";
+import {render} from "@web/owl2/utils";
 
 
 export class RBACSuperAdmin extends Component {
@@ -32,13 +33,6 @@ export class RBACSuperAdmin extends Component {
             'changed_data': proxy({}),
         }
 
-        useLayoutEffect(
-            () => {
-                this.enabled_inputs_length();
-            },
-            () => [this.data, this.custom_props.changed_data]
-        );
-
         this._auditTotalCount = 0;
         this._auditLoaded = 0;
 
@@ -47,7 +41,6 @@ export class RBACSuperAdmin extends Component {
         });
 
         onMounted(() => {
-            this.enabled_inputs_length();
             this.loadAuditLogs();
         });
     }
@@ -56,12 +49,37 @@ export class RBACSuperAdmin extends Component {
         return this.action.doAction('rbac_manager.act_client_rbac_users_directory', {clearBreadcrumbs: true});
     }
 
-    enabled_inputs_length() {
-        $('.permission-category').each(function () {
-            const $inputs = $(this).find('input');
-            // Count inputs that are both checked AND enabled
-            $(this).find('.enabled_count').text($inputs.filter(':checked:not(:disabled)').length);
-        });
+    /** Ids of the groups the user really has, taken from the unfiltered data. */
+    heldGroupIds() {
+        const held = new Set();
+        for (const fields of Object.values(this.custom_props.original_data.all_categories || {})) {
+            for (const entry of Object.values(fields)) {
+                if (entry.groups) {
+                    (entry.values || []).forEach((id) => held.add(id));
+                } else if (entry.group && entry.value) {
+                    held.add(entry.group.id);
+                }
+            }
+        }
+        return held;
+    }
+
+    /**
+     * True when the user already gets this permission from a role, as a base
+     * permission or as an extra. An excluded permission is not assigned.
+     */
+    isAssigned(groupId) {
+        const sources = this.data?.group_sources?.[groupId] || [];
+        if (sources.includes("excluded")) return false;
+        return sources.length > 0 || this.held_group_ids.has(groupId);
+    }
+
+    /** Number of permission rows shown in a category, and how many the user has. */
+    categoryCounts(fields) {
+        const ids = Object.values(fields).flatMap((entry) =>
+            entry.groups ? entry.groups.map((g) => g.id) : [entry.group.id]
+        );
+        return {total: ids.length, enabled: ids.filter((id) => this.held_group_ids.has(id)).length};
     }
 
     //
@@ -79,14 +97,15 @@ export class RBACSuperAdmin extends Component {
         // let users = await this.orm.searchRead("res.users", [['is_user_role', '=', false]], ["id", "name"]);
         await this.dialogService.add(RBACUserSelectionDialog, {
             clone_users: clone_users,
-            title: _t('Clone User'),
+            target_name: this.user[0]?.name || "",
+            title: _t('Clone from Another User'),
             cancelLabel: _t("Close"),
             confirmLabel: _t("Apply Permissions"),
-            confirm: async () => {
-                let clone_user = $('.rbac_dialog.user_selection_dialog').find('.user-item.selected').attr('data-id');
+            confirm: async ([clone_user_id], expires_on) => {
                 let res = await this.orm.call("rbac.model", "clone_groups_from_user", [], {
                     'user_id': this.record_id,
-                    'clone_user_id': parseInt(clone_user)
+                    'clone_user_id': clone_user_id,
+                    'expires_on': expires_on,
                 });
                 if (res.error)
                     this.notification.add(res.error, {sticky: false, type: "danger"});
@@ -98,6 +117,11 @@ export class RBACSuperAdmin extends Component {
             cancel: () => {
             },
         });
+    }
+
+    /** The log is at the bottom of this page. */
+    view_change_log() {
+        document.querySelector(".rbac_super_admin .recent-changes")?.scrollIntoView({behavior: "smooth", block: "start"});
     }
 
     async export_permissions() {
@@ -112,15 +136,13 @@ export class RBACSuperAdmin extends Component {
     async multi_apply_roles() {
         await this.dialogService.add(RBACRoleSelectionDialog, {
             roles: this.data.available_roles,
+            target_name: this.user[0]?.name || "",
             title: _t('Bulk Role Assignment'),
             cancelLabel: _t("Close"),
             confirmLabel: _t("Apply"),
-            confirm: async () => {
-                let role_ids = $('.rbac_dialog.user_selection_dialog .user-item.selected')
-                    .map((i, el) => $(el).attr('data-id'))
-                    .get();
-                for (const el of role_ids) {
-                    await this.orm.call("res.users", 'assign_role', [this.record_id], {'role_id': parseInt(el)});
+            confirm: async (role_ids, expires_on) => {
+                for (const role_id of role_ids) {
+                    await this.orm.call("res.users", 'assign_role', [this.record_id], {'role_id': role_id, 'expires_on': expires_on});
                 }
                 await this.fetch_data();
                 this.reset_data();
@@ -131,12 +153,39 @@ export class RBACSuperAdmin extends Component {
     }
 
     assign_role(role) {
-        this.dialogService.add(ConfirmationDialog, {
-            body: _t(`Are you sure that you want to assign role  ${role.name} ?`),
-            cancelLabel: _t("No"),
+        this.dialogService.add(RBACGrantDialog, {
+            title: _t("Assign Role"),
+            subject_name: role.name,
+            target_name: this.user[0]?.name || "",
+            cancelLabel: _t("Cancel"),
             confirmLabel: _t("Assign"),
-            confirm: async () => {
-                await this.orm.call("res.users", 'assign_role', [this.record_id], {'role_id': role.id});
+            confirm: async (expires_on) => {
+                await this.orm.call("res.users", 'assign_role', [this.record_id], {'role_id': role.id, 'expires_on': expires_on});
+                await this.fetch_data();
+                this.reset_data();
+            },
+            cancel: () => {
+            },
+        });
+    }
+
+    endDateLabel(expires_on) {
+        return expires_on ? formatEndDate(expires_on) : _t("Permanent");
+    }
+
+    /** Change until when an assigned role (kind "role") or an extra permission ("extra") is kept. */
+    edit_end_date(kind, record, expires_on) {
+        this.dialogService.add(RBACGrantDialog, {
+            title: _t("Change Access Period"),
+            subject_name: record.name,
+            target_name: this.user[0]?.name || "",
+            expires_on: expires_on || false,
+            cancelLabel: _t("Cancel"),
+            confirmLabel: _t("Save"),
+            confirm: async (new_expires_on) => {
+                await this.orm.call("res.users", "set_access_end_date", [this.record_id], {
+                    kind, target_id: record.id, expires_on: new_expires_on,
+                });
                 await this.fetch_data();
                 this.reset_data();
             },
@@ -161,12 +210,14 @@ export class RBACSuperAdmin extends Component {
     }
 
     assign_extra(permission) {
-        this.dialogService.add(ConfirmationDialog, {
-            body: _t(`Are you sure that you want to add ${permission.name} as extra permission ?`),
-            cancelLabel: _t("No"),
+        this.dialogService.add(RBACGrantDialog, {
+            title: _t("Add Extra Permission"),
+            subject_name: permission.name,
+            target_name: this.user[0]?.name || "",
+            cancelLabel: _t("Cancel"),
             confirmLabel: _t("Add"),
-            confirm: async () => {
-                await this.orm.call("res.users", 'add_direct_group_additions', [this.record_id], {'group_id': permission.id});
+            confirm: async (expires_on) => {
+                await this.orm.call("res.users", 'add_direct_group_additions', [this.record_id], {'group_id': permission.id, 'expires_on': expires_on});
                 await this.fetch_data();
                 this.reset_data();
             },
@@ -356,7 +407,6 @@ export class RBACSuperAdmin extends Component {
             }
         }
 
-        this.enabled_inputs_length();
     }
 
     apply_search(mode = false) {
@@ -483,6 +533,7 @@ export class RBACSuperAdmin extends Component {
         this.data.group_sources = JSON.parse(this.data.group_sources);
         this.custom_props.original_data = JSON.parse(JSON.stringify(this.data || {}));
         this.custom_props.changed_data = JSON.parse(JSON.stringify(this.custom_props.original_data));
+        this.held_group_ids = this.heldGroupIds();
         this.total_counts();
         // NOTE: do NOT call loadAuditLogs() here — fetch_data runs during onWillStart
         // before jQuery and the DOM are ready. loadAuditLogs is called from onMounted

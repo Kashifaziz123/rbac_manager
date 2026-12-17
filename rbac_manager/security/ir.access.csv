@@ -6,3 +6,4 @@ access_rbac_access_rule,access_rbac_access_rule,rbac.access.rule,base.group_syst
 access_permission_user,access_permission_user,res.users,rbac_manager.permission_group_admin,crud,
 access_company_user_edit,access_company_user_edit,res.company,rbac_manager.permission_group_admin,ru,
 access_ir_ui_view_user,access_ir_ui_view_user,ir.ui.view,base.group_user,crud,
+access_rbac_temporary_access,access_rbac_temporary_access,rbac.temporary.access,base.group_system,crud,

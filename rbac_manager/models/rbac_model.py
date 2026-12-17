@@ -88,9 +88,12 @@ class RbacModel(models.Model):
                 ret_list.append({
                     'id': user.id,
                     'name': user.name,
-                    'categories': json.dumps(
-                        list(filter(None, user.group_ids.mapped('privilege_id.category_id.name')))
-                    )
+                    'detail': ' · '.join(filter(None, [
+                        user.email or user.login,
+                        # role templates are archived users
+                        ', '.join(user.with_context(active_test=False).role_user_ids.mapped('name')),
+                    ])),
+                    'permissions_count': len(user.group_ids),
                 })
         except Exception:
             pass
@@ -300,6 +303,7 @@ class RbacModel(models.Model):
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             groups = self_user.sudo().group_ids
             categories = groups.get_categories_groups_json(user_id)
+            end_dates = self.env['rbac.temporary.access']._end_dates(self_user)
 
             return {
                 'available_roles': [
@@ -317,9 +321,11 @@ class RbacModel(models.Model):
                         'id': user.id,
                         'name': user.name,
                         'description': user.description or "",
-                        'permissions_count': len(user.sudo().group_ids)
+                        'permissions_count': len(user.sudo().group_ids),
+                        'expires_on': end_dates['role'].get(user.id, False),
                     } for user in self_user.role_user_ids
                 ],
+                'extra_end_dates': end_dates['extra'],
                 'all_categories': categories,
                 'employee': self._get_employee(),
                 'error': False,
@@ -339,6 +345,7 @@ class RbacModel(models.Model):
             return {
                 'available_roles': [],
                 'assigned_roles': [],
+                'extra_end_dates': {},
                 'all_categories': [],
                 'employee': {},
                 'error': True,
@@ -821,6 +828,7 @@ class RbacModel(models.Model):
 
         extra_groups = user.direct_group_additions
         excluded_groups = user.direct_group_exclusions
+        end_dates = self.env['rbac.temporary.access']._end_dates(user)
         role_groups = user.role_user_ids.mapped('group_ids')
         base_groups = (role_groups & user.group_ids) - extra_groups
         if not base_groups:
@@ -847,6 +855,8 @@ class RbacModel(models.Model):
                 'type': source_type,
                 'dot': dot,
                 'source': ', '.join(sources) if sources else status,
+                'expires_on': end_dates[{'excluded': 'exclude'}.get(source_type, source_type)].get(group.id, False)
+                if source_type != 'base' else False,
             }
 
         permissions = (
@@ -1001,6 +1011,7 @@ class RbacModel(models.Model):
         access_rules = self._get_access_studio_rules_for_user(user)
         status = self._get_user_access_status(user, breakdown, access_rules)
         department = self._get_user_department_name(user)
+        role_end_dates = self.env['rbac.temporary.access']._end_dates(user)['role']
         return {
             'id': user.id,
             'name': user.name or '',
@@ -1011,6 +1022,7 @@ class RbacModel(models.Model):
                 'name': role.name or '',
                 'description': role.description or '',
                 'permissions_count': len(role.group_ids),
+                'expires_on': role_end_dates.get(role.id, False),
             } for role in user.role_user_ids],
             'base': breakdown['base'],
             'extra': breakdown['extra'],
@@ -1132,13 +1144,15 @@ class RbacModel(models.Model):
         if 'resource_calendar_id' in self.env['res.users']._fields and values.get('resource_calendar_id'):
             user_vals['resource_calendar_id'] = int(values.get('resource_calendar_id'))
 
+        # end date of the roles and extra permissions chosen in the drawer
+        expires_on = values.get('expires_on') or False
         user = self.env['res.users'].sudo().with_context(active_test=False).create(user_vals)
         role_ids = [int(role_id) for role_id in values.get('role_ids') or [] if role_id]
         for role in self.env['res.users'].sudo().with_context(active_test=False).browse(role_ids):
             if role.exists() and role.is_user_role:
-                user.assign_role(role.id)
+                user.assign_role(role.id, expires_on)
         for group_id in [int(group_id) for group_id in values.get('extra_group_ids') or [] if group_id]:
-            user.add_direct_group_additions(group_id)
+            user.add_direct_group_additions(group_id, expires_on)
         for group_id in [int(group_id) for group_id in values.get('excluded_group_ids') or [] if group_id]:
             user.add_direct_group_exclusions(group_id)
         if values.get('send_reset'):
@@ -1181,6 +1195,9 @@ class RbacModel(models.Model):
             'rbac_manager.auto_expire_temporary_extras',
             '1' if values.get('auto_expire_temporary_extras') else '0',
         )
+        if values.get('auto_expire_temporary_extras'):
+            # catch up with what ended while it was off
+            self.env['rbac.temporary.access']._wake_up_cron()
         return self.get_rbac_settings()
 
     @api.model
@@ -1870,13 +1887,30 @@ class RbacModel(models.Model):
             return str(value)
 
     @api.model
-    def clone_groups_from_user(self, user_id, clone_user_id):
+    def clone_groups_from_user(self, user_id, clone_user_id, expires_on=False):
+        """Give the permissions of another user as extras, until ``expires_on`` when it is given.
+
+        What that user has only temporarily is not copied, nor what is blocked for this user.
+        """
         try:
-            user = self.env['res.users'].browse([user_id])
-            clone_user = self.env['res.users'].browse(clone_user_id)
-            user.group_ids += clone_user.group_ids
-            return {'error': 0,
-                    'message': _('Cloned successfully from user %s') % clone_user.name}
+            user = self.env['res.users'].with_context(active_test=False).browse([user_id])
+            clone_user = self.env['res.users'].with_context(active_test=False).browse(clone_user_id)
+            TemporaryAccess = self.env['rbac.temporary.access']
+            expires_on = TemporaryAccess._parse_end_date(expires_on)
+            skipped = clone_user._temporary_only_groups()
+            tracked_ids = [int(group_id) for group_id, sources in user._get_group_sources().items() if sources]
+            groups = (clone_user.group_ids - skipped).filtered(lambda g: g.id not in tracked_ids)
+            with self.env.cr.savepoint():
+                audit = self.env['rbac.audit'].create_log(user, 'Clone Permissions -> %s' % clone_user.name)
+                user = user.with_context(rbac_audit=audit.id)
+                user.write({'direct_group_additions': [(4, group.id) for group in groups]})
+                user._recompute_all_groups()
+                TemporaryAccess._set_end_date(user, 'extra', groups.ids, expires_on)
+                self.env.flush_all()
+            message = _('Cloned successfully from user %s') % clone_user.name
+            if skipped:
+                message += '. ' + _('Not copied, because temporary: %s', ', '.join(skipped.mapped('name')))
+            return {'error': 0, 'message': message}
         except Exception as e:
             return {'error': ("Clone from user ERROR: " + str(e))}
 

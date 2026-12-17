@@ -634,6 +634,11 @@ body.o_web_client div.o_action_manager div.user_permission *{
     z-index: 1001;
 }
 
+/* above the neighbouring dropdown when the buttons wrap */
+.user-actions:has(> .dropdown-menu.show) {
+    z-index: 1002;
+}
+
 .user-actions .dropdown-menu {
     border: 1px solid #e5e7eb;
     border-radius: 8px;
@@ -646,8 +651,12 @@ body.o_web_client div.o_action_manager div.user_permission *{
 }
 
 .user-actions .dropdown-divider {
+    display: block; /* hidden by default as the first child of its <li> */
+    height: 0;
     margin: 6px 0;
-    border-color: #e5e7eb;
+    border: 0;
+    border-top: 1px solid #e5e7eb;
+    opacity: 1;
 }
 
 .user-actions .dropdown-item {

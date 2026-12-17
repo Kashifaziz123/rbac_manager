@@ -1,80 +1,80 @@
 /* @odoo-module */
 
-import {t, useProps} from "@odoo/owl";
+import {proxy, t, useProps} from "@odoo/owl";
 import {ConfirmationDialog, confirmationDialogProps} from "@web/core/confirmation_dialog/confirmation_dialog";
-import {$} from "@rbac_manager/js/dom";
-import {render} from "@web/owl2/utils";
+import {RBACAccessPeriod, accessPeriodValue, isAccessPeriodValid, newAccessPeriod} from "@rbac_manager/js/access_period";
 
+const selectionDialogProps = {
+    ...confirmationDialogProps,
+    // name of the user who receives the permissions or roles
+    target_name: t.string(),
+};
 
-export class RBACUserSelectionDialog extends ConfirmationDialog {
-    static template = "rbac.UserSelectionDialog";
-    props = useProps({
-        ...confirmationDialogProps,
-        clone_users: t.array(),
-    });
+/**
+ * Searchable list to pick from. `confirm` receives the ids of the picked rows and the
+ * end date of the access (false when permanent).
+ * Rows are {id, name, detail, permissions_count}.
+ */
+class SelectionDialog extends ConfirmationDialog {
+    static template = "rbac.SelectionDialog";
+    static components = {...ConfirmationDialog.components, RBACAccessPeriod};
+    multiple = false;
 
     setup() {
         super.setup();
-        this.clone_users = this.props.clone_users;
-        this.selectedUser = 0;
+        this.state = proxy({search: "", selectedIds: []});
+        this.period = proxy(newAccessPeriod());
+    }
+
+    get visibleItems() {
+        const search = this.state.search.trim().toLowerCase();
+        if (!search) return this.items;
+        return this.items.filter((item) =>
+            `${item.name} ${item.detail || ""}`.toLowerCase().includes(search)
+        );
     }
 
     getInitials(text) {
-        const words = text?.trim().split(/\s+/) || ['', ''];
-        return words[1] ? words[0][0] + words[1][0] : words[0].slice(0, 2);
+        const words = (text || "").trim().split(/\s+/);
+        return (words[1] ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
     }
 
-    apply_search() {
-        let body = $('.rbac_dialog.user_selection_dialog');
-        let search_val = body.find('.search-input').val().toLowerCase();
-        this.clone_users = this.props.clone_users.filter(user =>
-            user.name.toLowerCase().includes(search_val)
-        );
-        render(this);
+    get canConfirm() {
+        return this.state.selectedIds.length > 0 && isAccessPeriodValid(this.period);
     }
 
-    user_selected(ev) {
-        let user_item_div = $(ev.closest('.user-item'))
-        this.selectedUser = user_item_div.attr('data-id');
-        let categories = JSON.parse(user_item_div.attr('data-categories'))
+    isSelected(id) {
+        return this.state.selectedIds.includes(id);
+    }
 
-        let body = $('.rbac_dialog.user_selection_dialog');
-        body.find('.user-item').removeClass('selected')
-        $(ev).addClass('selected');
+    select(id) {
+        if (!this.multiple) {
+            this.state.selectedIds = [id];
+        } else if (this.isSelected(id)) {
+            this.state.selectedIds = this.state.selectedIds.filter((other) => other !== id);
+        } else {
+            this.state.selectedIds = [...this.state.selectedIds, id];
+        }
+    }
 
-        body.find('#rolesPreview')[0].innerHTML = categories
-            .map(role => `<span class="role-tag">${role}</span>`).join('');
-
-        render(this);
+    async _confirm() {
+        return this.execButton(() => this.props.confirm([...this.state.selectedIds], accessPeriodValue(this.period)));
     }
 }
 
-export class RBACRoleSelectionDialog extends ConfirmationDialog {
-    static template = "rbac.RoleSelectionDialog";
-    props = useProps({
-        ...confirmationDialogProps,
-        roles: t.array(),
-    });
+export class RBACUserSelectionDialog extends SelectionDialog {
+    props = useProps({...selectionDialogProps, clone_users: t.array()});
 
-    setup() {
-        super.setup();
-        this.selectedRoles = [];
-        this.roles = [];
-        this.props.roles.forEach(item => {
-            this.roles[item.id] = item.name;
-        });
+    get items() {
+        return this.props.clone_users;
     }
+}
 
-    role_selected(ev) {
-        let role_item_div = $(ev.closest('.user-item'))
-        let role_id = role_item_div.attr('data-id');
-        role_id = parseInt(role_id);
-        if (this.selectedRoles.includes(role_id))
-            this.selectedRoles.splice(this.selectedRoles.indexOf(role_id), 1);
-        else
-            this.selectedRoles.push(role_id);
+export class RBACRoleSelectionDialog extends SelectionDialog {
+    multiple = true;
+    props = useProps({...selectionDialogProps, roles: t.array()});
 
-        render(this);
+    get items() {
+        return this.props.roles.map((role) => ({...role, detail: role.description}));
     }
-
 }

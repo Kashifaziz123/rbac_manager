@@ -32,8 +32,8 @@
                             t-on-click="this.toggleAutoExpire"
                             t-att-disabled="this.state.saving ? 'disabled' : undefined">
                         <span>
-                            <strong>Auto-expire temporary extras</strong>
-                            <small>Extras with expiry auto-revoked</small>
+                            <strong>Remove temporary access when it ends</strong>
+                            <small>Temporary roles and permissions are removed on their end date. When off, they stay until you remove them.</small>
                         </span>
                         <span t-att-class="'rs_switch' + (this.state.values.auto_expire_temporary_extras ? ' on' : '')">
                             <span/>

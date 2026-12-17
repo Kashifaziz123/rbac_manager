@@ -12,8 +12,8 @@
                             <t t-out="this.user[0]?.name"/>
                         </h1>
                         <p>
-                            <t t-out="this.user[0]?.email"/>
-                            • Employee ID:
+                            <t t-if="this.user[0]?.email"><t t-out="this.user[0].email"/> • </t>
+                            Employee ID:
                             <t t-out="this.data?.employee?.barcode || 'N/A'"/>
                         </p>
                     </div>
@@ -22,41 +22,39 @@
                     </div>
                 </div>
                 <div class="header-actions">
+                    <div class="dropdown user-actions">
+                        <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">
+                            🛡️ Access Operations
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <button type="button" class="dropdown-item" t-on-click="this.clone_from_another_user">👤 Clone from Another User</button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" t-on-click="this.multi_apply_roles">📦 Bulk Role Assignment</button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" t-on-click="this.export_permissions">📤 Export Permissions</button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" t-on-click="this.view_change_log">📋 View Change Log</button>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider"/>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" t-on-click="this.grant_all_permissions">✅ Grant All Permissions</button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item text-danger" t-on-click="this.revoke_all_permissions">❌ Revoke All Permissions</button>
+                            </li>
+                        </ul>
+                    </div>
                     <RBACUserActionsMenu t-if="this.user?.[0]" userId="this.user[0].id"
                                          listAction="'rbac_manager.act_client_rbac_users_directory'"
                                          openMethod="'client_action_view_super_admin'"/>
                     <button type="button" class="btn btn-secondary" t-on-click="this.backToUsers">← Back to Users</button>
                     <!--                    <button class="btn btn-primary" t-on-click="writeRecord">💾 Save Changes</button>-->
-                </div>
-            </div>
-
-            <!-- Super Admin Toolbar -->
-            <div class="admin-toolbar">
-                <div class="toolbar-header">
-                    <div class="toolbar-title">
-                        ⚡ Super Admin Controls
-                    </div>
-                    <div class="toolbar-actions">
-                        <button class="btn btn-secondary btn-small">📋 View Change Log</button>
-                    </div>
-                </div>
-
-                <div class="quick-actions">
-                    <div class="quick-action" t-on-click="this.grant_all_permissions">
-                        ✅ Grant All Permissions
-                    </div>
-                    <div class="quick-action" t-on-click="this.revoke_all_permissions">
-                        ❌ Revoke All Permissions
-                    </div>
-                    <div class="quick-action" t-on-click="this.clone_from_another_user">
-                        👤 Clone from Another User
-                    </div>
-                    <div class="quick-action" t-on-click="this.multi_apply_roles">
-                        📦 Bulk Role Assignment
-                    </div>
-                    <div class="quick-action" t-on-click="this.export_permissions">
-                        📤 Export Permissions
-                    </div>
                 </div>
             </div>
 
@@ -74,7 +72,14 @@
                                     <h4>
                                         <t t-out="role?.name"/>
                                     </h4>
-                                    <p>?? permissions • Assigned ?? months ago</p>
+                                    <p>
+                                        <t t-out="role.permissions_count"/> permissions •
+                                        <button type="button" t-att-class="'rbac_end_date' + (role.expires_on ? ' temporary' : '')"
+                                                title="Change access period"
+                                                t-on-click="() => this.edit_end_date('role', role, role.expires_on)">
+                                            <i class="fa fa-clock-o"/> <t t-out="this.endDateLabel(role.expires_on)"/>
+                                        </button>
+                                    </p>
                                 </div>
                             </div>
                             <div class="role-actions">
@@ -162,11 +167,11 @@
                                 </div>
                                 <div class="category-stats">
                                     <span>
-                                        <t t-out="Object.keys(categories[category]).length"/>
+                                        <t t-out="this.categoryCounts(categories[category]).total"/>
                                         permissions
                                     </span>
                                     <span>
-                                        <span class="enabled_count"/>
+                                        <t t-out="this.categoryCounts(categories[category]).enabled"/>
                                         enabled
                                     </span>
                                 </div>
@@ -258,6 +263,15 @@
                                     <t t-out="this.data?.roles[tag.substring(5)]"/>
                                 </div>
                             </t>
+                            <t t-elif="tag === 'direct_add'">
+                                <div class="risk-badge">
+                                    <button type="button" t-att-class="'rbac_end_date' + (this.data?.extra_end_dates?.[permission_type.id] ? ' temporary' : '')"
+                                            title="Change access period"
+                                            t-on-click="() => this.edit_end_date('extra', permission_type, this.data?.extra_end_dates?.[permission_type.id])">
+                                        <i class="fa fa-clock-o"/> Extra: <t t-out="this.endDateLabel(this.data?.extra_end_dates?.[permission_type.id])"/>
+                                    </button>
+                                </div>
+                            </t>
                         </t>
                     </t>
                 </div>
@@ -316,7 +330,7 @@
                             </button>
                         </t>
                     </t>
-                    <t t-if="!tags.includes('direct_add')">
+                    <t t-if="!this.isAssigned(permission_type.id)">
                         <button class="btn btn-primary btn-small"
                                 t-on-click="(ev) => this.assign_extra(permission_type)">+ Extra
                         </button>
@@ -329,7 +343,8 @@
                 </t>
                 <t t-else="">
                     <button class="btn btn-small" style="color: transparent;">✗ Base</button>
-                    <button class="btn btn-primary btn-small"
+                    <button t-if="!this.isAssigned(permission_type.id)"
+                            class="btn btn-primary btn-small"
                             t-on-click="(ev) => this.assign_extra(permission_type)">+ Extra
                     </button>
                     <button class="btn btn-primary btn-small"
