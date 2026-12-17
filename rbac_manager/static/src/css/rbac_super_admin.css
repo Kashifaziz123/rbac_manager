@@ -74,8 +74,8 @@ body.o_web_client div.o_action_manager div.rbac_super_admin * {
     border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
-    background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
-    color: white;
+    background: #e0e7ff;
+    color: #3730a3;
     display: flex;
     align-items: center;
     gap: 6px;

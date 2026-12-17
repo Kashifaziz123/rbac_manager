@@ -84,7 +84,8 @@ class ResUsers(models.Model):
         default_user = self.env.ref('base.default_user', raise_if_not_found=False)
         if self.env.context.get('default_name', '') == 'New User Role':
             for vals in vals_list:
-                vals.update({'login': vals['name']})
+                # a unique technical login: several roles may start as 'New User Role'
+                vals.update({'login': 'role_template_%s' % uuid.uuid4().hex[:10]})
         records = super().create(vals_list)
         if self.env.context.get('default_name', '') == 'New User Role':
             for record in records:

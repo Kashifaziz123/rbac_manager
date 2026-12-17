@@ -340,6 +340,7 @@ class RbacModel(models.Model):
                     for group in self.env['res.groups'].search([])
                 },
                 'user_type': self._get_user_type(self_user),
+                'access_status': self._rbac_user_card(self_user.sudo())['status']['label'],
             }
         except Exception:
             return {
@@ -1137,8 +1138,6 @@ class RbacModel(models.Model):
             user_vals['signature'] = values.get('signature')
         if values.get('image_1920'):
             user_vals['image_1920'] = values.get('image_1920')
-        if values.get('password'):
-            user_vals['new_password'] = values.get('password')
         if 'notification_type' in self.env['res.users']._fields and values.get('notification_type'):
             user_vals['notification_type'] = values.get('notification_type')
         if 'resource_calendar_id' in self.env['res.users']._fields and values.get('resource_calendar_id'):
@@ -1147,6 +1146,9 @@ class RbacModel(models.Model):
         # end date of the roles and extra permissions chosen in the drawer
         expires_on = values.get('expires_on') or False
         user = self.env['res.users'].sudo().with_context(active_test=False).create(user_vals)
+        if values.get('password'):
+            # 'new_password' is ignored on create: set the password once the user exists
+            user.write({'password': values.get('password')})
         role_ids = [int(role_id) for role_id in values.get('role_ids') or [] if role_id]
         for role in self.env['res.users'].sudo().with_context(active_test=False).browse(role_ids):
             if role.exists() and role.is_user_role:

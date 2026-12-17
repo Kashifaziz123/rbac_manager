@@ -40,7 +40,7 @@
                                     <h4>
                                         <t t-out="role?.name"/>
                                     </h4>
-                                    <p>?? permissions • Assigned ?? months ago</p>
+                                    <p><t t-out="role?.permissions_count or 0"/> permissions<t t-if="role?.description"> • <t t-out="role.description"/></t></p>
                                 </div>
                             </div>
                             <div class="role-actions">

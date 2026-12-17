@@ -18,7 +18,7 @@
                         </p>
                     </div>
                     <div class="access-level">
-                        👑 Super Admin Access
+                        <t t-out="this.data?.access_status or 'Access overview'"/>
                     </div>
                 </div>
                 <div class="header-actions">
