@@ -1,4 +1,5 @@
-from odoo import models, fields, api, exceptions, http
+from odoo.exceptions import AccessError
+from odoo import models, fields, api, exceptions, http, _
 import json
 from collections import defaultdict
 
@@ -228,7 +229,18 @@ class ResUsers(models.Model):
             user._set_group_sources(dict(new_sources))
             user.group_ids = [(6, 0, final_groups.ids)]
 
+    # ------------------------------------------------------------------
+    # Access checks. Every RBAC screen is for administrators (Settings);
+    # these methods are reachable over RPC, so they check it themselves.
+    # ------------------------------------------------------------------
+    @api.model
+    def _rbac_require_admin(self):
+        if not (self.env.su or self.env.user.has_group('base.group_system')):
+            raise AccessError(_("Only an administrator can manage roles and permissions."))
+        return True
+
     def grant_all_permissions(self):
+        self.env['res.users']._rbac_require_admin()
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Grant all')
         self = self.with_context(rbac_audit=rbac_audit.id)
@@ -247,7 +259,12 @@ class ResUsers(models.Model):
                     implied_excluded_groups |= implied_groups
                     implied_excluded_groups |= implied_groups.implied_ids
 
-        direct_group_additions = self.env['res.groups'].search([]) - implied_excluded_groups
+        all_groups = self.env['res.groups'].search([])
+        # never hand out critical access (Settings, Access Rights...) in bulk:
+        # skip critical groups and every group that implies one
+        critical = all_groups.filtered(
+            lambda g: g.risk_level == 'critical' or any(i.risk_level == 'critical' for i in g.all_implied_ids))
+        direct_group_additions = all_groups - implied_excluded_groups - critical
 
         self.write({
             'direct_group_additions': [(4, g.id) for g in direct_group_additions],
@@ -255,6 +272,7 @@ class ResUsers(models.Model):
         self._recompute_all_groups()
 
     def revoke_all_permissions(self):
+        self.env['res.users']._rbac_require_admin()
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Revoke all')
         self = self.with_context(rbac_audit=rbac_audit.id)
@@ -273,6 +291,7 @@ class ResUsers(models.Model):
         })
 
     def assign_role(self, role_id):
+        self.env['res.users']._rbac_require_admin()
         role = self.browse(role_id)
         """Assign a role to the user with proper tracking"""
         self.ensure_one()
@@ -305,6 +324,7 @@ class ResUsers(models.Model):
         return True
 
     def remove_role(self, role_id):
+        self.env['res.users']._rbac_require_admin()
         role = self.browse(role_id)
         """Remove a role and only remove groups not needed by other sources"""
         self.ensure_one()
@@ -335,6 +355,7 @@ class ResUsers(models.Model):
 
     def add_direct_group_additions(self, group_id):
         """Add a group directly (not through role)"""
+        self.env['res.users']._rbac_require_admin()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Add Extra -> %s' % group.name)
@@ -371,6 +392,7 @@ class ResUsers(models.Model):
 
     def remove_direct_group_additions(self, group_id):
         """Remove a direct group addition (doesn't exclude, just removes the override)"""
+        self.env['res.users']._rbac_require_admin()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Remove Extra -> %s' % group.name)
@@ -401,6 +423,7 @@ class ResUsers(models.Model):
 
     def add_direct_group_exclusions(self, group_id):
         """Exclude a group (overrides roles)"""
+        self.env['res.users']._rbac_require_admin()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Add Exclude -> %s' % group.name)
@@ -431,6 +454,7 @@ class ResUsers(models.Model):
 
     def remove_direct_group_exclusions(self, group_id):
         """Remove a group exclusion (allows role-based groups to apply again)"""
+        self.env['res.users']._rbac_require_admin()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Remove Exclude -> %s' % group.name)
@@ -462,6 +486,7 @@ class ResUsers(models.Model):
 
     def remove_initial_group(self, group_id):
         """Remove a group initial (allows role-based groups to apply again)"""
+        self.env['res.users']._rbac_require_admin()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Remove Initial -> %s' % group.name)
@@ -539,6 +564,7 @@ class ResUsers(models.Model):
 
     def get_group_summary(self):
         """Get a summary of where each group comes from (for debugging/UI)"""
+        self.env['res.users']._rbac_require_admin()
         self.ensure_one()
 
         if self.is_user_role:
@@ -586,6 +612,7 @@ class ResUsers(models.Model):
 
     def debug_role_system(self):
         """Debug method to see the current state of role system"""
+        self.env['res.users']._rbac_require_admin()
         self.ensure_one()
         print(f"\n{'=' * 60}")
         print(f"User/Role: {self.name}")
@@ -616,6 +643,7 @@ class ResUsers(models.Model):
         Test that directly added groups persist even when roles that provide
         the same group are added and removed.
         """
+        self.env['res.users']._rbac_require_admin()
         if self.is_user_role:
             raise exceptions.ValidationError("This test is for regular users only")
 

@@ -76,6 +76,7 @@ class RbacModel(models.Model):
 
     @api.model
     def clone_users_list(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         ret_list = []
         try:
             users = self.env['res.users'].search(
@@ -94,6 +95,7 @@ class RbacModel(models.Model):
 
     @api.model
     def export_permissions_csv(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         context = dict(self._context)
         context.update({
             "params": {"action": "super_admin", "actionStack": [{"action": "super_admin"}]}
@@ -132,6 +134,7 @@ class RbacModel(models.Model):
             'total_pages': int,
         }
         """
+        self.env['res.users']._rbac_require_admin()
         try:
             if risk_levels is None:
                 risk_levels = []
@@ -183,6 +186,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_user_permissions_json(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             groups = self_user.sudo().group_ids
@@ -251,6 +255,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_manage_permissions_json(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             return {
@@ -292,6 +297,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_rbac_super_admin_json(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             groups = self_user.sudo().group_ids
@@ -347,6 +353,7 @@ class RbacModel(models.Model):
     @api.model
     def get_recent_audit_changes(self, user_id, limit=10, offset=0):
         """Paginated recent audit logs for a specific user (last 30 days)."""
+        self.env['res.users']._rbac_require_admin()
         try:
             import pytz
             from datetime import timedelta
@@ -406,6 +413,7 @@ class RbacModel(models.Model):
 
     @api.model
     def clone_groups_from_user(self, user_id, clone_user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             user = self.env['res.users'].browse([user_id])
             clone_user = self.env['res.users'].browse(clone_user_id)
@@ -417,6 +425,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_filtered_audit_logs(self, filters):
+        self.env['res.users']._rbac_require_admin()
         domain = []
         if filters.get('user_id'):
             domain.append(('user_uid', '=', int(filters['user_id'])))
@@ -440,6 +449,7 @@ class RbacModel(models.Model):
     @api.model
     def get_rbac_audit_stats(self):
         """Figures for the cards on top of the audit log (this calendar month)."""
+        self.env['res.users']._rbac_require_admin()
         start = fields.Datetime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         logs = self.env['rbac.audit'].sudo().search([('create_date', '>=', start)])
         return {
@@ -450,6 +460,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_initial_rbac_audit(self):
+        self.env['res.users']._rbac_require_admin()
         try:
             logs = []
             actions = set()
@@ -465,7 +476,7 @@ class RbacModel(models.Model):
                     'create_date': [x.create_date.strftime(DEFAULT_SERVER_DATE_FORMAT),
                                     x.create_date.strftime(DEFAULT_SERVER_TIME_FORMAT)],
                     'create_uid': [x.create_uid.name, x.create_uid.email, x.create_uid.id],
-                    'user_uid': [x.user_uid.name, x.user_uid.email, x.user_uid.id],
+                    'user_uid': [x.user_uid.name or '-', x.user_uid.email or '-', x.user_uid.id or False],
                     'method': x.method,
                     'action': action_type,
                     'ip_address': x.ip_address,

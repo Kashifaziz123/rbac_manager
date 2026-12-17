@@ -29,6 +29,7 @@ class ResUsers(models.Model):
         We pass ``creating_role_template=True`` in context so our res.partner override
         writes active=False directly via SQL, bypassing the constraint check.
         """
+        self.env['res.users']._rbac_require_admin()
         unique_login = 'role_template_%s' % uuid.uuid4().hex[:10]
         new_role = self.with_context(
             active_test=False,
@@ -53,6 +54,7 @@ class ResUsers(models.Model):
     @api.model
     def discard_new_user_role(self, user_id):
         """Delete a freshly-created, still-blank role template (active=False)."""
+        self.env['res.users']._rbac_require_admin()
         role = self.with_context(active_test=False).sudo().browse(user_id)
         if role.exists() and role.is_user_role and not role.active:
             partner = role.partner_id

@@ -45,7 +45,7 @@ class RbacAudit(models.Model):
             location = 'N/A'
             user_agent = 'N/A'
 
-        return self.create({
+        return self.sudo().create({
             'ip_address': ip_address,
             'user_agent': user_agent,
             'location': location,
