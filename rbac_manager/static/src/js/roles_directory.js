@@ -1,6 +1,6 @@
 /* @odoo-module */
 
-import {Component, onMounted, onWillStart, useState, useRef} from "@odoo/owl";
+import {Component, onMounted, onWillStart, proxy, signal, useProps} from "@odoo/owl";
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
@@ -24,6 +24,7 @@ function initials(name) {
 
 export class RBACRolesDirectory extends Component {
     static template = "rbac.RolesDirectory";
+    props = useProps();
 
     setup() {
         super.setup();
@@ -32,17 +33,17 @@ export class RBACRolesDirectory extends Component {
         this.action        = useService("action");
         this.orm           = useService("orm");
 
-        this.searchRef      = useRef("searchInput");
-        this.panelNameRef   = useRef("panelName");
-        this.panelDescRef   = useRef("panelDesc");
-        this.permSearchRef  = useRef("permSearch");
-        this.panelUserSearchRef = useRef("panelUserSearch");
-        this.modalNameRef   = useRef("modalName");
-        this.modalDescRef   = useRef("modalDesc");
-        this.modalPermSearchRef = useRef("modalPermSearch");
-        this.modalUserSearchRef = useRef("modalUserSearch");
+        this.searchRef      = signal.ref();
+        this.panelNameRef   = signal.ref();
+        this.panelDescRef   = signal.ref();
+        this.permSearchRef  = signal.ref();
+        this.panelUserSearchRef = signal.ref();
+        this.modalNameRef   = signal.ref();
+        this.modalDescRef   = signal.ref();
+        this.modalPermSearchRef = signal.ref();
+        this.modalUserSearchRef = signal.ref();
 
-        this.state = useState({
+        this.state = proxy({
             roles: [],
             allGroups: [],
             allUsers: [],
@@ -426,8 +427,8 @@ export class RBACRolesDirectory extends Component {
 
     async savePanel() {
         if (!this.state.activeRole) return;
-        const nameEl = this.panelNameRef.el;
-        const descEl = this.panelDescRef.el;
+        const nameEl = this.panelNameRef();
+        const descEl = this.panelDescRef();
         const name = (nameEl ? nameEl.value : this.state.activeRole.name).trim();
         const desc = descEl ? descEl.value : (this.state.activeRole.description || '');
 
@@ -531,8 +532,8 @@ export class RBACRolesDirectory extends Component {
     }
 
     async createRole() {
-        const nameEl = this.modalNameRef.el;
-        const descEl = this.modalDescRef.el;
+        const nameEl = this.modalNameRef();
+        const descEl = this.modalDescRef();
         const name = (nameEl ? nameEl.value : '').trim();
         const desc = descEl ? descEl.value : '';
 

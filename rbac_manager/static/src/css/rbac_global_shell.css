@@ -5,19 +5,6 @@ body.rbac-global-hide-add-property .o_field_property_add {
     display: none !important;
 }
 
-.rsh_global_nav {
-    display: flex;
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: 52px;
-    height: 100vh;
-    z-index: 20;
-}
-
-body.rbac-panel-open .rsh_global_nav {
-    width: 272px;
-}
-
 .rsh_global_app_list {
     display: flex;
     flex-direction: column;
@@ -33,7 +20,6 @@ body.rbac-panel-open .rsh_global_nav {
 }
 
 .rsh_icon_strip button,
-.rsh_global_sidebar button,
 .rsh_topbar button {
     border: 0;
     font: inherit;
@@ -85,214 +71,13 @@ body.rbac-panel-open .rsh_global_nav {
     color: #b8c4f5;
 }
 
-.rsh_global_sidebar {
-    height: 100vh;
-}
-
-.rsh_sidebar_header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.rsh_sidebar_toggle {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    background: #f3f4f8;
-    color: #9ba3b2;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
-.rsh_sidebar_toggle:hover {
-    color: #3a5bd9;
-}
-
-.rsh_sidebar_group {
-    padding: 2px 0;
-}
-
-.rsh_sidebar_group_title {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 16px;
-    color: #9ba3b2;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .4px;
-    white-space: nowrap;
-    cursor: pointer;
-    text-align: left;
-}
-
-.rsh_sidebar_group_title i {
-    width: 16px;
-    font-size: 13px;
-}
-
-.rsh_sidebar_group_title.active {
-    color: #3a5bd9;
-}
-
-.rsh_sidebar_group_title:hover {
-    background: #f3f4f8;
-    color: #1a1e2d;
-}
-
-.rsh_sidebar_chevron {
-    width: 10px !important;
-    font-size: 10px !important;
-    transition: transform .16s ease;
-}
-
-.rsh_sidebar_group_title.open .rsh_sidebar_chevron {
-    transform: rotate(90deg);
-}
-
-.rsh_sidebar_group_body {
-    display: none;
-}
-
-.rsh_sidebar_group_body.open {
-    display: block;
-}
-
-.rsh_sidebar_group_body .rsh_sidebar_item {
-    padding-left: 34px;
-}
-
-.rsh_sidebar_group_body .rsh_sidebar_group_body .rsh_sidebar_item {
-    padding-left: 48px;
-}
-
-.rsh_child_shell {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    overflow: hidden;
-    background: #f3f4f8;
-}
-
-.rsh_child_shell .rsh_global_nav {
-    position: relative;
-    inset: auto;
-    width: 220px;
-    height: 100%;
-    flex: 0 0 220px;
-    z-index: 1;
-}
-
-.rsh_child_shell .rsh_global_nav.rsh_child_nav_closed {
-    width: 48px;
-    flex-basis: 48px;
-    align-items: flex-start;
-    justify-content: center;
-    background: #f3f4f8;
-    overflow: visible;
-}
-
-.rsh_child_shell .rsh_global_sidebar {
-    width: 100%;
-    height: 100%;
-    flex: 1 1 auto;
-}
-
-.rsh_child_shell .rsh_global_sidebar.rsh_sidebar_closed {
-    width: 0;
-    border-right: 0;
-    display: none;
-}
-
-.rsh_sidebar_reopen {
-    position: absolute;
-    top: 42px;
-    left: 8px;
-    z-index: 4;
-    width: 32px;
-    min-width: 0;
-    height: 32px;
-    border: 0;
-    border-radius: 8px;
-    background: #fff;
-    color: #5a6478;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    cursor: pointer;
-    box-shadow: 0 1px 2px rgba(15, 20, 40, .08), 0 0 0 1px #e2e5ea;
-}
-
-.rsh_sidebar_reopen:hover {
-    background: #eef2ff;
-    color: #3a5bd9;
-}
-
-.rsh_sidebar_reopen i {
-    font-size: 16px;
-}
-
-.rsh_child_content {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.rsh_child_content > .o_action_manager {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    overflow: hidden;
-}
-
-.rsh_child_content > .o_action_manager > .o_action {
+.o_action_manager > .o_action > .rd_wrap,
+.o_action_manager > .o_action > .rq_wrap,
+.o_action_manager > .o_action > .ud_wrap,
+.o_action_manager > .o_action > .ra_wrap,
+.o_action_manager > .o_action > .rs_wrap {
     flex: 1 1 auto;
     min-height: 0;
-    height: 100%;
-    display: flex;
-    flex-flow: column nowrap;
-    overflow: hidden;
-}
-
-.rsh_child_content > .o_action_manager > .o_action > .rd_wrap,
-.rsh_child_content > .o_action_manager > .o_action > .rq_wrap,
-.rsh_child_content > .o_action_manager > .o_action > .db_wrap,
-.rsh_child_content > .o_action_manager > .o_action > .ud_wrap,
-.rsh_child_content > .o_action_manager > .o_action > .ra_wrap,
-.rsh_child_content > .o_action_manager > .o_action > .rs_wrap {
-    flex: 1 1 auto;
-    min-height: 0;
-}
-
-.rsh_child_content > .o_action_manager .o_content {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    position: relative;
-}
-
-.rsh_sidebar_item {
-    width: 100%;
-    background: transparent;
-    text-align: left;
 }
 
 .rsh_cp_root_breadcrumb {
@@ -322,10 +107,6 @@ body.rbac-panel-open .rsh_global_nav {
     margin: 0 2px;
     flex: 0 0 auto;
     align-self: center;
-}
-
-.rsh_sidebar_child {
-    padding-left: 28px;
 }
 
 .rsh_global_main {
@@ -363,7 +144,6 @@ body.rbac-panel-open .rsh_global_main {
 
 .rsh_global_main > .o_action_manager > .o_action > .rd_wrap,
 .rsh_global_main > .o_action_manager > .o_action > .rq_wrap,
-.rsh_global_main > .o_action_manager > .o_action > .db_wrap,
 .rsh_global_main > .o_action_manager > .o_action > .ud_wrap,
 .rsh_global_main > .o_action_manager > .o_action > .ra_wrap,
 .rsh_global_main > .o_action_manager > .o_action > .rs_wrap {
@@ -620,14 +400,6 @@ body.rbac-panel-open .rsh_global_main {
 }
 
 @media (max-width: 768px) {
-    .rsh_global_nav {
-        position: relative;
-        width: 100%;
-        height: auto;
-        min-height: auto;
-        max-height: none;
-    }
-
     .rsh_global_main {
         width: 100%;
         margin-left: 0;
@@ -643,16 +415,6 @@ body.rbac-panel-open .rsh_global_main {
     .rsh_global_app_list {
         flex-direction: row;
         overflow-x: auto;
-    }
-
-    .rsh_global_sidebar {
-        position: fixed;
-        top: 52px;
-        bottom: 0;
-        left: 0;
-        z-index: 40;
-        height: auto;
-        box-shadow: 0 8px 30px rgba(15, 20, 40, .18);
     }
 
     .rsh_user_name {

@@ -1,9 +1,7 @@
 /* @odoo-module */
 
-import { DomainSelectorDialog } from "@web/core/domain_selector_dialog/domain_selector_dialog";
 import { getDefaultDomain } from "@web/core/domain_selector/utils";
 import { DomainSelector } from "@web/core/domain_selector/domain_selector";
-import { _t } from "@web/core/l10n/translation";
 import { rpc } from "@web/core/network/rpc";
 import { patch } from "@web/core/utils/patch";
 import { sortBy } from "@web/core/utils/arrays";
@@ -11,6 +9,7 @@ import { user as webUser } from "@web/core/user";
 import { useBus } from "@web/core/utils/hooks";
 import { SearchBarMenu } from "@web/search/search_bar_menu/search_bar_menu";
 import { SearchModel } from "@web/search/search_model";
+import {render} from "@web/owl2/utils";
 
 const rbacSearchRestrictions = window.__rbacSearchRestrictions || {};
 window.__rbacSearchRestrictions = rbacSearchRestrictions;
@@ -74,33 +73,16 @@ patch(SearchModel.prototype, {
         return result;
     },
 
-    async spawnCustomFilterDialog() {
-        let domain;
-        try {
+    async spawnCustomFilterDialog(params = {}) {
+        if (!params.domain && !params.groupId) {
             await ensureRestrictions(this.resModel);
             const hiddenFilterFields = restrictionSet(this.resModel, "filter_fields");
-            let searchViewFields = hiddenFilterFields.size
-                ? filteredFields(this.searchViewFields, hiddenFilterFields)
-                : this.searchViewFields;
-            if (!Object.keys(searchViewFields || {}).length) {
-                searchViewFields = this.searchViewFields;
+            const searchViewFields = filteredFields(this.searchViewFields, hiddenFilterFields);
+            if (hiddenFilterFields.size && Object.keys(searchViewFields).length) {
+                params = {...params, domain: getDefaultDomain(searchViewFields)};
             }
-            domain = getDefaultDomain(searchViewFields);
-        } catch {
-            return super.spawnCustomFilterDialog(...arguments);
         }
-        this.dialog.add(DomainSelectorDialog, {
-            resModel: this.resModel,
-            defaultConnector: "|",
-            domain,
-            context: this.globalContext,
-            onConfirm: (domain) => this.splitAndAddDomain(domain),
-            disableConfirmButton: (domain) => domain === `[]`,
-            title: _t("Custom Filter"),
-            confirmButtonText: _t("Search"),
-            discardButtonText: _t("Discard"),
-            isDebugMode: this.isDebugMode,
-        });
+        return super.spawnCustomFilterDialog(params);
     },
 });
 
@@ -110,7 +92,7 @@ patch(SearchBarMenu.prototype, {
         this.refreshRbacGroupFields();
         useBus(this.env.searchModel, "rbac-search-restrictions-updated", () => {
             this.refreshRbacGroupFields();
-            this.render();
+            render(this);
         });
     },
 

@@ -1040,23 +1040,7 @@ body.o_web_client div.o_action_manager div.role_template i[class*="fa-"] {
     color: #16a34a;
 }
 
-/* ─── "Configure Permissions" header button ──────────────── */
-.rbac_role_form .o_statusbar_status .btn-primary,
-.rbac_role_form .o_statusbar_buttons .btn-primary {
-    background: #3a5bd9 !important;
-    border-color: #3a5bd9 !important;
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-    padding: 7px 18px !important;
-    box-shadow: 0 3px 10px rgba(58, 91, 217, 0.3) !important;
-}
 
-.rbac_role_form .o_statusbar_status .btn-primary:hover,
-.rbac_role_form .o_statusbar_buttons .btn-primary:hover {
-    background: #2a46b8 !important;
-    border-color: #2a46b8 !important;
-    box-shadow: 0 6px 18px rgba(58, 91, 217, 0.4) !important;
-}
 
 /* ─── Responsive ─────────────────────────────────────────── */
 @media (max-width: 768px) {

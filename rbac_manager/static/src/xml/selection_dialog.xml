@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template">
     <t t-name="rbac.UserSelectionDialog">
-        <Dialog size="'md'" title="props.title">
+        <Dialog size="'md'" title="this.props.title" contentClass="'rbac_dialog_buttons'">
             <div class="rbac_dialog user_selection_dialog">
                 <div class="current-user">
                     <div class="current-user-label">Applying Rights To</div>
@@ -19,22 +19,22 @@
                             <path d="m21 21-4.35-4.35"></path>
                         </svg>
                         <input type="text" class="search-input"
-                               placeholder="Search by name or role..." t-on-keyup="apply_search"/>
+                               placeholder="Search by name or role..." t-on-keyup="this.apply_search"/>
                     </div>
                 </div>
                 <div class="user-list" id="userList">
-                    <t t-foreach="clone_users" t-as="user" t-key="user.id + '_user_selection_dialog' ">
-                        <div t-att-class="'user-item' + (selectedUser === user.id ? 'active' : '' )"
+                    <t t-foreach="this.clone_users" t-as="user" t-key="user.id + '_user_selection_dialog' ">
+                        <div t-att-class="'user-item' + (this.selectedUser === user.id ? 'active' : '' )"
                              t-att-data-id="user.id"
                              t-on-click="(ev) => this.user_selected(ev.target)"
                              t-att-data-categories="user.categories">
                             <div class="user-info">
                                 <div class="user-avatar">
-                                    <t t-esc="this.getInitials(user.name)"/>
+                                    <t t-out="this.getInitials(user.name)"/>
                                 </div>
                                 <div class="user-details">
                                     <div class="user-name">
-                                        <t t-esc="user.name"/>
+                                        <t t-out="user.name"/>
                                     </div>
                                 </div>
                             </div>
@@ -42,7 +42,7 @@
                         </div>
                     </t>
                 </div>
-                <div t-att-class=" 'preview-section' + (selectedUser !== 0 ? 'active' : '' )" id="previewSection">
+                <div t-att-class=" 'preview-section' + (this.selectedUser !== 0 ? 'active' : '' )" id="previewSection">
                     <div class="preview-title">
                         <span>⚡</span>
                         <span>Roles &amp; Permissions Preview:</span>
@@ -51,15 +51,15 @@
                 </div>
             </div>
             <t t-set-slot="footer">
-                <button class="btn" t-att-class="props.confirmClass" t-on-click="_confirm" t-esc="props.confirmLabel"
+                <button class="btn" t-att-class="this.props.confirmClass" t-on-click="this._confirm" t-out="this.props.confirmLabel"
                         t-att-disabled="this.selectedUser !== 0 ? '' : 'disabled' "/>
-                <button t-if="props.cancel" class="btn btn-secondary" t-on-click="_cancel" t-esc="props.cancelLabel"/>
+                <button t-if="this.props.cancel" class="btn btn-secondary" t-on-click="this._cancel" t-out="this.props.cancelLabel"/>
             </t>
         </Dialog>
     </t>
 
     <t t-name="rbac.RoleSelectionDialog">
-        <Dialog size="'md'" title="props.title">
+        <Dialog size="'md'" title="this.props.title" contentClass="'rbac_dialog_buttons'">
             <div class="rbac_dialog user_selection_dialog">
                 <div class="current-user">
                     <div class="current-user-label">Applying Roles To</div>
@@ -69,17 +69,17 @@
                     </div>
                 </div>
                 <div class="user-list" id="userList">
-                    <t t-foreach="props.roles" t-as="role" t-key="role.id + '_role_selection_dialog' ">
+                    <t t-foreach="this.props.roles" t-as="role" t-key="role.id + '_role_selection_dialog' ">
                         <div t-att-class="'user-item ' + (this.selectedRoles.includes(role.id) ? 'selected' : '' )"
                              t-att-data-id="role.id"
                              t-on-click="(ev) => this.role_selected(ev.target)">
                             <div class="user-info">
                                 <div class="user-avatar">
-                                    <t t-esc="role.name[0]"/>
+                                    <t t-out="role.name[0]"/>
                                 </div>
                                 <div class="user-details">
                                     <div class="user-name">
-                                        <t t-esc="role.name"/>
+                                        <t t-out="role.name"/>
                                     </div>
                                 </div>
                             </div>
@@ -93,9 +93,9 @@
                         <span>Selected Roles</span>
                     </div>
                     <div class="roles-preview" id="rolesPreview">
-                        <t t-foreach="selectedRoles" t-as="role" t-key="role_index + '_selected_roles' ">
+                        <t t-foreach="this.selectedRoles" t-as="role" t-key="role_index + '_selected_roles' ">
                             <span class="role-tag">
-                                <t t-esc="roles[role]"/>
+                                <t t-out="this.roles[role]"/>
                             </span>
                         </t>
                     </div>
@@ -117,9 +117,9 @@
 <!--                </t>-->
 <!--            </div>-->
             <t t-set-slot="footer">
-                <button class="btn" t-att-class="props.confirmClass" t-on-click="_confirm" t-esc="props.confirmLabel"
+                <button class="btn" t-att-class="this.props.confirmClass" t-on-click="this._confirm" t-out="this.props.confirmLabel"
                         t-att-disabled="this.selectedRoles.length !== 0 ? '' : 'disabled' "/>
-                <button t-if="props.cancel" class="btn btn-secondary" t-on-click="_cancel" t-esc="props.cancelLabel"/>
+                <button t-if="this.props.cancel" class="btn btn-secondary" t-on-click="this._cancel" t-out="this.props.cancelLabel"/>
             </t>
         </Dialog>
     </t>

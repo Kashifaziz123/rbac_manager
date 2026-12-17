@@ -8,54 +8,56 @@
             </div>
 
             <div class="ud_filters">
-                <button type="button" class="ud_create_btn" t-on-click="openCreateUser">
-                    Create
+                <button type="button" class="ud_create_btn" t-on-click="this.openCreateUser">
+                    <i class="oi" data-icon="add"/>
+                    <span>Create</span>
                 </button>
                 <div class="ud_search">
                     <i class="fa fa-search"/>
-                    <input type="text" placeholder="Search users..." t-on-input="(ev) => this.onSearch(ev)"/>
+                    <input type="search" name="rbac_user_search" autocomplete="off" placeholder="Search users..." t-on-input="(ev) => this.onSearch(ev)"/>
                 </div>
                 <select class="ud_select" t-on-change="(ev) => this.onUserRoleFilter(ev)">
                     <option value="">All Roles</option>
-                    <t t-foreach="state.roles" t-as="role" t-key="role.id">
-                        <option t-att-value="role.id"><t t-esc="role.name"/></option>
+                    <t t-foreach="this.state.roles" t-as="role" t-key="role.id">
+                        <option t-att-value="role.id"><t t-out="role.name"/></option>
                     </t>
                 </select>
-                <div t-if="state.selectedUserIds.length" class="ud_list_actions_wrap">
-                    <span class="ud_selected_badge"><t t-esc="state.selectedUserIds.length"/> selected</span>
-                    <button class="ud_bulk_btn" type="button" t-on-click="toggleListActions">
+                <div t-if="this.state.selectedUserIds.length" class="ud_list_actions_wrap">
+                    <span class="ud_selected_badge"><t t-out="this.state.selectedUserIds.length"/> selected</span>
+                    <button class="ud_bulk_btn" type="button" t-on-click="this.toggleListActions">
                         <i class="fa fa-cog"/> Action
                     </button>
-                    <div t-att-class="'ud_actions_menu ud_bulk_menu' + (state.listActionOpen ? ' open' : '')">
+                    <div t-att-class="'ud_actions_menu ud_bulk_menu' + (this.state.listActionOpen ? ' open' : '')">
                         <div class="ud_menu_label">Permission Actions</div>
-                        <button t-on-click="bulkGrantAll"><i class="fa fa-check-circle-o"/> Grant All Permissions</button>
-                        <button class="danger" t-on-click="bulkRevokeAll"><i class="fa fa-ban"/> Revoke All Permissions</button>
-                        <button t-if="this.isSingleSelection" t-on-click="openSelectedCloneModal"><i class="fa fa-clone"/> Clone Permissions from User</button>
-                        <button t-on-click="openBulkRoleModal"><i class="fa fa-star-o"/> Bulk Role Assignment</button>
-                        <button t-if="this.isSingleSelection" t-on-click="openSelectedPermissionModal"><i class="fa fa-key"/> Manage Direct Permissions</button>
-                        <button t-if="this.isSingleSelection" t-on-click="exportSelectedPermissions"><i class="fa fa-download"/> Export Permissions</button>
+                        <button t-on-click="this.bulkGrantAll"><i class="fa fa-check-circle-o"/> Grant All Permissions</button>
+                        <button class="danger" t-on-click="this.bulkRevokeAll"><i class="fa fa-ban"/> Revoke All Permissions</button>
+                        <button t-if="this.isSingleSelection" t-on-click="this.openSelectedCloneModal"><i class="fa fa-clone"/> Clone Permissions from User</button>
+                        <button t-on-click="this.openBulkRoleModal"><i class="fa fa-star-o"/> Bulk Role Assignment</button>
+                        <button t-if="this.isSingleSelection" t-on-click="this.openSelectedPermissionModal"><i class="fa fa-key"/> Manage Direct Permissions</button>
+                        <button t-if="this.isSingleSelection" t-on-click="this.exportSelectedPermissions"><i class="fa fa-download"/> Export Permissions</button>
                         <div class="ud_menu_label border">Default</div>
-                        <button t-if="this.isSingleSelection" t-on-click="changeSelectedPassword"><i class="fa fa-lock"/> Change Password</button>
-                        <button t-on-click="bulkResetPassword"><i class="fa fa-envelope-o"/> Send Password Reset</button>
-                        <button t-on-click="bulkDisable2FA"><i class="fa fa-shield"/> Disable Two-Factor Auth</button>
-                        <button t-on-click="bulkInvite2FA"><i class="fa fa-shield"/> Invite to Use 2FA</button>
-                        <button t-on-click="bulkArchiveUsers"><i class="fa fa-archive"/> Archive</button>
-                        <button class="danger" t-on-click="bulkDeleteUsers"><i class="fa fa-trash-o"/> Delete</button>
+                        <button t-if="this.isSingleSelection" t-on-click="this.changeSelectedPassword"><i class="fa fa-lock"/> Change Password</button>
+                        <button t-on-click="this.bulkResetPassword"><i class="fa fa-envelope-o"/> Send Password Reset</button>
+                        <button t-on-click="this.bulkDisable2FA"><i class="fa fa-shield"/> Disable Two-Factor Auth</button>
+                        <button t-on-click="this.bulkInvite2FA"><i class="fa fa-shield"/> Invite to Use 2FA</button>
+                        <button t-on-click="this.bulkArchiveUsers"><i class="fa fa-archive"/> Archive</button>
+                        <button class="danger" t-on-click="this.bulkDeleteUsers"><i class="fa fa-trash-o"/> Delete</button>
                     </div>
                 </div>
             </div>
 
             <div class="ud_table">
                 <div class="ud_thead">
-                    <div><input type="checkbox" t-att-checked="this.allFilteredSelected ? 'checked' : undefined" t-on-change="toggleAllUsers"/></div>
+                    <div><input type="checkbox" t-att-checked="this.allFilteredSelected ? 'checked' : undefined" t-on-change="this.toggleAllUsers"/></div>
                     <div>User</div>
                     <div>Roles</div>
                     <div>Base</div>
                     <div>Extra</div>
                     <div>Excl.</div>
                     <div>Status</div>
+                    <div/>
                 </div>
-                <t t-if="state.loading">
+                <t t-if="this.state.loading">
                     <div class="ud_empty">Loading users...</div>
                 </t>
                 <t t-elif="!this.filteredUsers.length">
@@ -63,53 +65,56 @@
                 </t>
                 <t t-else="">
                     <t t-foreach="this.filteredUsers" t-as="user" t-key="user.id">
-                        <button class="ud_row" type="button" t-on-click="() => this.openPanel(user)">
-                            <div><input type="checkbox" t-att-checked="state.selectedUserIds.includes(user.id) ? 'checked' : undefined" t-on-click.stop="() => this.toggleUserSelection(user.id)"/></div>
+                        <div class="ud_row" role="button" tabindex="0" t-on-click="() => this.openPanel(user)" t-on-keydown="(ev) => this.onRowKeydown(ev, user)">
+                            <div><input type="checkbox" t-att-checked="this.state.selectedUserIds.includes(user.id) ? 'checked' : undefined" t-on-click.stop="() => this.toggleUserSelection(user.id)"/></div>
                             <div class="ud_user_cell">
-                                <span class="ud_avatar" t-att-style="this.avatarStyle(user.name)"><t t-esc="this.initials(user.name)"/></span>
+                                <span class="ud_avatar" t-att-style="this.avatarStyle(user.name)"><t t-out="this.initials(user.name)"/></span>
                                 <span class="ud_user_text">
-                                    <strong t-esc="user.name"/>
-                                    <small t-esc="user.email"/>
+                                    <strong t-out="user.name"/>
+                                    <small t-out="user.email"/>
                                 </span>
                             </div>
                             <div class="ud_roles">
                                 <t t-if="!(user.roles || []).length"><span class="ud_muted">No roles</span></t>
                                 <t t-foreach="(user.roles || []).slice(0, 3)" t-as="role" t-key="role.id">
-                                    <span class="ud_role_tag" t-esc="role.name"/>
+                                    <span class="ud_role_tag" t-out="role.name"/>
                                 </t>
                                 <t t-if="(user.roles || []).length > 3">
-                                    <span class="ud_role_tag">+<t t-esc="(user.roles || []).length - 3"/></span>
+                                    <span class="ud_role_tag">+<t t-out="(user.roles || []).length - 3"/></span>
                                 </t>
                             </div>
-                            <div class="ud_count base" t-esc="user.base"/>
-                            <div class="ud_count extra">+<t t-esc="user.extra"/></div>
+                            <div class="ud_count base" t-out="user.base"/>
+                            <div class="ud_count extra">+<t t-out="user.extra"/></div>
                             <div t-att-class="'ud_count excl' + (user.excluded ? '' : ' zero')">
-                                <t t-if="user.excluded">-<t t-esc="user.excluded"/></t>
+                                <t t-if="user.excluded">-<t t-out="user.excluded"/></t>
                                 <t t-else="">0</t>
                             </div>
-                            <div><span t-att-class="'ud_status ' + this.statusKey(user)"><i class="fa fa-circle"/><t t-esc="this.statusLabel(user)"/></span></div>
-                        </button>
+                            <div><span t-att-class="'ud_status ' + this.statusKey(user)"><i class="fa fa-circle"/><t t-out="this.statusLabel(user)"/></span></div>
+                            <div class="ud_row_actions">
+                                <button type="button" class="ud_inline_btn" title="Open the full access page of this user" t-on-click.stop="() => this.openManageAccess(user)">Manage Access</button>
+                            </div>
+                        </div>
                     </t>
                 </t>
             </div>
 
-            <div t-att-class="'ud_overlay' + (state.panelOpen ? ' open' : '')" t-on-click="closePanel"/>
-            <div t-att-class="'ud_overlay' + (state.createOpen ? ' open' : '')" t-on-click="closeCreateUser"/>
-            <aside t-att-class="'ud_panel ud_create_panel' + (state.createOpen ? ' open' : '')">
+            <div t-att-class="'ud_overlay' + (this.state.panelOpen ? ' open' : '')" t-on-click="this.closePanel"/>
+            <div t-att-class="'ud_overlay' + (this.state.createOpen ? ' open' : '')" t-on-click="this.closeCreateUser"/>
+            <aside t-att-class="'ud_panel ud_create_panel' + (this.state.createOpen ? ' open' : '')">
                 <div class="ud_panel_head">
                     <div class="ud_panel_icon"><i class="fa fa-user-plus"/></div>
                     <div>
                         <h2>Create User</h2>
                         <p>Set identity, companies, preferences, and RBAC roles.</p>
                     </div>
-                    <button class="ud_close" t-on-click="closeCreateUser"><i class="fa fa-times"/></button>
+                    <button class="ud_close" t-on-click="this.closeCreateUser"><i class="fa fa-times"/></button>
                 </div>
                 <div class="ud_panel_body">
                     <div class="ud_create_summary">
                         <div class="ud_create_avatar_block">
-                            <span class="ud_profile_avatar" t-att-style="state.createUser.image_1920 ? '' : this.avatarStyle(state.createUser.name || state.createUser.email || 'New User')">
-                                <img t-if="state.createUser.image_1920" t-att-src="'data:image/png;base64,' + state.createUser.image_1920" alt="User avatar"/>
-                                <t t-else="" t-esc="this.initials(state.createUser.name || state.createUser.email || 'New User')"/>
+                            <span class="ud_profile_avatar" t-att-style="this.state.createUser.image_1920 ? '' : this.avatarStyle(this.state.createUser.name || this.state.createUser.email || 'New User')">
+                                <img t-if="this.state.createUser.image_1920" t-att-src="'data:image/png;base64,' + this.state.createUser.image_1920" alt="User avatar"/>
+                                <t t-else="" t-out="this.initials(this.state.createUser.name || this.state.createUser.email || 'New User')"/>
                             </span>
                             <label class="ud_avatar_upload">
                                 <i class="fa fa-camera"/>
@@ -117,30 +122,30 @@
                             </label>
                         </div>
                         <div>
-                            <h3><t t-esc="state.createUser.name || 'New user'"/></h3>
-                            <p><t t-esc="state.createUser.email || 'No email set'"/></p>
-                            <button t-if="state.createUser.image_1920" class="ud_link_btn" type="button" t-on-click="removeCreateImage">Remove image</button>
+                            <h3><t t-out="this.state.createUser.name || 'New user'"/></h3>
+                            <p><t t-out="this.state.createUser.email || 'No email set'"/></p>
+                            <button t-if="this.state.createUser.image_1920" class="ud_link_btn" type="button" t-on-click="this.removeCreateImage">Remove image</button>
                         </div>
                     </div>
 
                     <div class="ud_create_section">
                         <div class="ud_section_label">Identity</div>
                         <div class="ud_form_grid">
-                            <div t-att-class="'ud_form_group' + (state.createErrors.name ? ' invalid' : '')">
+                            <div t-att-class="'ud_form_group' + (this.state.createErrors.name ? ' invalid' : '')">
                                 <label>Name <span>*</span></label>
-                                <input class="ud_input" type="text" placeholder="Full name" t-att-value="state.createUser.name" t-on-input="(ev) => this.updateCreateField('name', ev.target.value)"/>
+                                <input class="ud_input" type="text" placeholder="Full name" t-att-value="this.state.createUser.name" t-on-input="(ev) => this.updateCreateField('name', ev.target.value)"/>
                             </div>
-                            <div t-att-class="'ud_form_group' + (state.createErrors.email ? ' invalid' : '')">
+                            <div t-att-class="'ud_form_group' + (this.state.createErrors.email ? ' invalid' : '')">
                                 <label>Email <span>*</span></label>
-                                <input class="ud_input" type="email" placeholder="name@company.com" t-att-value="state.createUser.email" t-on-input="(ev) => this.updateCreateField('email', ev.target.value)"/>
+                                <input class="ud_input" type="email" placeholder="name@company.com" t-att-value="this.state.createUser.email" t-on-input="(ev) => this.updateCreateField('email', ev.target.value)"/>
                             </div>
-                            <div t-att-class="'ud_form_group' + (state.createErrors.login ? ' invalid' : '')">
+                            <div t-att-class="'ud_form_group' + (this.state.createErrors.login ? ' invalid' : '')">
                                 <label>Login <span>*</span></label>
-                                <input class="ud_input" type="text" placeholder="Usually same as email" t-att-value="state.createUser.login" t-on-input="(ev) => this.updateCreateField('login', ev.target.value)"/>
+                                <input class="ud_input" type="text" autocomplete="off" placeholder="Usually same as email" t-att-value="this.state.createUser.login" t-on-input="(ev) => this.updateCreateField('login', ev.target.value)"/>
                             </div>
                             <div class="ud_form_group">
                                 <label>Phone</label>
-                                <input class="ud_input" type="text" placeholder="Optional phone" t-att-value="state.createUser.phone" t-on-input="(ev) => this.updateCreateField('phone', ev.target.value)"/>
+                                <input class="ud_input" type="text" placeholder="Optional phone" t-att-value="this.state.createUser.phone" t-on-input="(ev) => this.updateCreateField('phone', ev.target.value)"/>
                             </div>
                         </div>
                     </div>
@@ -148,13 +153,13 @@
                     <div class="ud_create_section">
                         <div class="ud_section_head compact">
                             <div class="ud_section_label">RBAC Roles</div>
-                            <span><t t-esc="(state.createUser.role_ids || []).length"/> selected</span>
+                            <span><t t-out="(this.state.createUser.role_ids || []).length"/> selected</span>
                         </div>
                         <div class="ud_role_grid compact">
-                            <t t-foreach="state.roles" t-as="role" t-key="role.id">
-                                <button t-att-class="(state.createUser.role_ids || []).includes(role.id) ? 'checked' : ''" t-on-click="() => this.toggleCreateRole(role.id)">
-                                    <input type="checkbox" t-att-checked="(state.createUser.role_ids || []).includes(role.id) ? 'checked' : undefined"/>
-                                    <span><strong t-esc="role.name"/><small><t t-esc="role.permissions_count"/> permissions</small></span>
+                            <t t-foreach="this.state.roles" t-as="role" t-key="role.id">
+                                <button t-att-class="(this.state.createUser.role_ids || []).includes(role.id) ? 'checked' : ''" t-on-click="() => this.toggleCreateRole(role.id)">
+                                    <input type="checkbox" t-att-checked="(this.state.createUser.role_ids || []).includes(role.id) ? 'checked' : undefined"/>
+                                    <span><strong t-out="role.name"/><small><t t-out="role.permissions_count"/> permissions</small></span>
                                 </button>
                             </t>
                         </div>
@@ -162,19 +167,19 @@
 
                     <div class="ud_create_section">
                         <div class="ud_section_label">Companies</div>
-                        <div t-att-class="'ud_company_grid' + (state.createErrors.company_ids ? ' invalid' : '')">
-                            <t t-foreach="state.companies" t-as="company" t-key="company.id">
-                                <button t-att-class="(state.createUser.company_ids || []).includes(company.id) ? 'checked' : ''" t-on-click="() => this.toggleCreateCompany(company.id)">
-                                    <input type="checkbox" t-att-checked="(state.createUser.company_ids || []).includes(company.id) ? 'checked' : undefined"/>
-                                    <span t-esc="company.name"/>
+                        <div t-att-class="'ud_company_grid' + (this.state.createErrors.company_ids ? ' invalid' : '')">
+                            <t t-foreach="this.state.companies" t-as="company" t-key="company.id">
+                                <button t-att-class="(this.state.createUser.company_ids || []).includes(company.id) ? 'checked' : ''" t-on-click="() => this.toggleCreateCompany(company.id)">
+                                    <input type="checkbox" t-att-checked="(this.state.createUser.company_ids || []).includes(company.id) ? 'checked' : undefined"/>
+                                    <span t-out="company.name"/>
                                 </button>
                             </t>
                         </div>
-                        <div t-att-class="'ud_form_group' + (state.createErrors.company_id ? ' invalid' : '')">
+                        <div t-att-class="'ud_form_group' + (this.state.createErrors.company_id ? ' invalid' : '')">
                             <label>Default Company <span>*</span></label>
-                            <select class="ud_input" t-att-value="state.createUser.company_id" t-on-change="(ev) => this.updateCreateField('company_id', Number(ev.target.value || 0))">
-                                <t t-foreach="state.companies.filter((company) => (state.createUser.company_ids || []).includes(company.id))" t-as="company" t-key="company.id">
-                                    <option t-att-value="company.id" t-att-selected="company.id === state.createUser.company_id ? 'selected' : undefined"><t t-esc="company.name"/></option>
+                            <select class="ud_input" t-att-value="this.state.createUser.company_id" t-on-change="(ev) => this.updateCreateField('company_id', +(ev.target.value || 0))">
+                                <t t-foreach="this.state.companies.filter((company) => (this.state.createUser.company_ids || []).includes(company.id))" t-as="company" t-key="company.id">
+                                    <option t-att-value="company.id" t-att-selected="company.id === this.state.createUser.company_id ? 'selected' : undefined"><t t-out="company.name"/></option>
                                 </t>
                             </select>
                         </div>
@@ -186,32 +191,32 @@
                             <div class="ud_form_group">
                                 <label>Language</label>
                                 <select class="ud_input" t-on-change="(ev) => this.updateCreateField('lang', ev.target.value)">
-                                    <t t-foreach="state.languages" t-as="lang" t-key="lang.code">
-                                        <option t-att-value="lang.code" t-att-selected="lang.code === state.createUser.lang ? 'selected' : undefined"><t t-esc="lang.name"/></option>
+                                    <t t-foreach="this.state.languages" t-as="lang" t-key="lang.code">
+                                        <option t-att-value="lang.code" t-att-selected="lang.code === this.state.createUser.lang ? 'selected' : undefined"><t t-out="lang.name"/></option>
                                     </t>
                                 </select>
                             </div>
                             <div class="ud_form_group">
                                 <label>Timezone</label>
                                 <select class="ud_input" t-on-change="(ev) => this.updateCreateField('tz', ev.target.value)">
-                                    <t t-foreach="state.timezones" t-as="tz" t-key="tz.value">
-                                        <option t-att-value="tz.value" t-att-selected="tz.value === state.createUser.tz ? 'selected' : undefined"><t t-esc="tz.label"/></option>
+                                    <t t-foreach="this.state.timezones" t-as="tz" t-key="tz.value">
+                                        <option t-att-value="tz.value" t-att-selected="tz.value === this.state.createUser.tz ? 'selected' : undefined"><t t-out="tz.label"/></option>
                                     </t>
                                 </select>
                             </div>
                             <div class="ud_form_group">
                                 <label>Notifications</label>
                                 <select class="ud_input" t-on-change="(ev) => this.updateCreateField('notification_type', ev.target.value)">
-                                    <option value="email" t-att-selected="state.createUser.notification_type === 'email' ? 'selected' : undefined">Handle by Emails</option>
-                                    <option value="inbox" t-att-selected="state.createUser.notification_type === 'inbox' ? 'selected' : undefined">Handle in Odoo</option>
+                                    <option value="email" t-att-selected="this.state.createUser.notification_type === 'email' ? 'selected' : undefined">Handle by Emails</option>
+                                    <option value="inbox" t-att-selected="this.state.createUser.notification_type === 'inbox' ? 'selected' : undefined">Handle in Odoo</option>
                                 </select>
                             </div>
                             <div class="ud_form_group">
                                 <label>Working Calendar</label>
-                                <select class="ud_input" t-on-change="(ev) => this.updateCreateField('resource_calendar_id', Number(ev.target.value || 0))">
+                                <select class="ud_input" t-on-change="(ev) => this.updateCreateField('resource_calendar_id', +(ev.target.value || 0))">
                                     <option value="">Company default</option>
-                                    <t t-foreach="state.calendars" t-as="calendar" t-key="calendar.id">
-                                        <option t-att-value="calendar.id" t-att-selected="calendar.id === state.createUser.resource_calendar_id ? 'selected' : undefined"><t t-esc="calendar.name"/></option>
+                                    <t t-foreach="this.state.calendars" t-as="calendar" t-key="calendar.id">
+                                        <option t-att-value="calendar.id" t-att-selected="calendar.id === this.state.createUser.resource_calendar_id ? 'selected' : undefined"><t t-out="calendar.name"/></option>
                                     </t>
                                 </select>
                             </div>
@@ -221,14 +226,14 @@
                     <div class="ud_create_section">
                         <div class="ud_section_head compact">
                             <div class="ud_section_label">Direct User Permissions</div>
-                            <span><t t-esc="(state.createUser.extra_group_ids || []).length"/> grants · <t t-esc="(state.createUser.excluded_group_ids || []).length"/> blocks</span>
+                            <span><t t-out="(this.state.createUser.extra_group_ids || []).length"/> grants · <t t-out="(this.state.createUser.excluded_group_ids || []).length"/> blocks</span>
                         </div>
                         <div class="ud_perm_tools compact">
                             <div class="ud_search compact"><i class="fa fa-search"/><input type="text" placeholder="Search permissions..." t-on-input="(ev) => this.onCreatePermissionSearch(ev)"/></div>
                             <select class="ud_select" t-on-change="(ev) => this.onCreatePermissionCategory(ev)">
                                 <option value="">All Applications</option>
                                 <t t-foreach="this.createPermissionCategories" t-as="category" t-key="category">
-                                    <option t-att-value="category"><t t-esc="category"/></option>
+                                    <option t-att-value="category"><t t-out="category"/></option>
                                 </t>
                             </select>
                         </div>
@@ -237,8 +242,8 @@
                             <t t-foreach="this.createPermissionCatalog.slice(0, 30)" t-as="group" t-key="group.id">
                                 <div t-att-class="'ud_create_permission ' + this.createPermissionState(group.id)">
                                     <div>
-                                        <strong t-esc="group.full_name"/>
-                                        <small t-esc="group.category"/>
+                                        <strong t-out="group.full_name"/>
+                                        <small t-out="group.category"/>
                                     </div>
                                     <div class="ud_perm_choice_actions compact">
                                         <button t-att-class="this.createPermissionState(group.id) === 'default' ? 'active' : ''" t-on-click="() => this.setCreatePermissionState(group.id, 'default')">Default</button>
@@ -255,11 +260,13 @@
                         <div class="ud_form_grid">
                             <div class="ud_form_group">
                                 <label>Temporary Password</label>
-                                <input class="ud_input" type="password" placeholder="Leave empty to invite by email" t-att-value="state.createUser.password" t-on-input="(ev) => this.updateCreateField('password', ev.target.value)"/>
+                                <!-- Only present while the panel is open: otherwise browsers take the page for a login
+                                     form and fill the saved login in the search box. -->
+                                <input t-if="this.state.createOpen" class="ud_input" type="password" autocomplete="new-password" placeholder="Leave empty to invite by email" t-att-value="this.state.createUser.password" t-on-input="(ev) => this.updateCreateField('password', ev.target.value)"/>
                             </div>
-                            <button type="button" t-att-class="'ud_toggle_card' + (state.createUser.send_reset ? ' checked' : '')" t-on-click="() => this.updateCreateField('send_reset', !state.createUser.send_reset)">
+                            <button type="button" t-att-class="'ud_toggle_card' + (this.state.createUser.send_reset ? ' checked' : '')" t-on-click="() => this.updateCreateField('send_reset', !this.state.createUser.send_reset)">
                                 <span><strong>Send password reset invite</strong><small>Recommended when no temporary password is set.</small></span>
-                                <i t-att-class="'fa ' + (state.createUser.send_reset ? 'fa-toggle-on' : 'fa-toggle-off')"/>
+                                <i t-att-class="'fa ' + (this.state.createUser.send_reset ? 'fa-toggle-on' : 'fa-toggle-off')"/>
                             </button>
                         </div>
                         <div class="ud_security_note">
@@ -267,133 +274,130 @@
                         </div>
                         <div class="ud_form_group">
                             <label>Email Signature</label>
-                            <textarea class="ud_input" rows="3" placeholder="Optional signature" t-att-value="state.createUser.signature" t-on-input="(ev) => this.updateCreateField('signature', ev.target.value)"/>
+                            <textarea class="ud_input" rows="3" placeholder="Optional signature" t-att-value="this.state.createUser.signature" t-on-input="(ev) => this.updateCreateField('signature', ev.target.value)"/>
                         </div>
                     </div>
                 </div>
                 <div class="ud_panel_footer">
-                    <button class="ud_footer_btn" t-on-click="closeCreateUser">Cancel</button>
-                    <button class="ud_done" t-on-click="createUser" t-att-disabled="state.saving ? 'disabled' : undefined">
-                        <t t-if="state.saving">Creating...</t>
+                    <button class="ud_footer_btn" t-on-click="this.closeCreateUser">Cancel</button>
+                    <button class="ud_done" t-on-click="this.createUser" t-att-disabled="this.state.saving ? 'disabled' : undefined">
+                        <t t-if="this.state.saving">Creating...</t>
                         <t t-else="">Create User</t>
                     </button>
                 </div>
             </aside>
 
-            <aside t-att-class="'ud_panel' + (state.panelOpen ? ' open' : '')">
-                <t t-if="state.activeUser">
+            <aside t-att-class="'ud_panel' + (this.state.panelOpen ? ' open' : '')">
+                <t t-if="this.state.activeUser">
                     <div class="ud_panel_head">
                         <div class="ud_panel_icon"><i class="fa fa-user-o"/></div>
                         <div>
-                            <h2>Manage Permissions: <t t-esc="state.activeUser.name"/></h2>
-                            <p><t t-esc="this.roleNames(state.activeUser) || 'No role'"/> · <t t-esc="state.activeUser.department"/></p>
+                            <h2>Manage Permissions: <t t-out="this.state.activeUser.name"/></h2>
+                            <p><t t-out="this.roleNames(this.state.activeUser) || 'No role'"/> · <t t-out="this.state.activeUser.department"/></p>
                         </div>
-                        <button class="ud_close" t-on-click="closePanel"><i class="fa fa-times"/></button>
+                        <button class="ud_close" t-on-click="this.closePanel"><i class="fa fa-times"/></button>
                     </div>
 
                     <div class="ud_panel_body">
                         <div class="ud_profile">
-                            <span class="ud_profile_avatar" t-att-style="this.avatarStyle(state.activeUser.name)">
-                                <t t-esc="this.initials(state.activeUser.name)"/>
+                            <span class="ud_profile_avatar" t-att-style="this.avatarStyle(this.state.activeUser.name)">
+                                <t t-out="this.initials(this.state.activeUser.name)"/>
                             </span>
                             <div>
-                                <h3 t-esc="state.activeUser.name"/>
-                                <p><t t-esc="state.activeUser.email"/> · <t t-esc="state.activeUser.department"/></p>
-                                <span t-att-class="'ud_status big ' + this.statusKey(state.activeUser)">
-                                    <i class="fa fa-circle"/><t t-esc="this.statusLabel(state.activeUser)"/>
+                                <h3 t-out="this.state.activeUser.name"/>
+                                <p><t t-out="this.state.activeUser.email"/> · <t t-out="this.state.activeUser.department"/></p>
+                                <span t-att-class="'ud_status big ' + this.statusKey(this.state.activeUser)">
+                                    <i class="fa fa-circle"/><t t-out="this.statusLabel(this.state.activeUser)"/>
                                 </span>
-                                <p class="ud_status_help" t-esc="this.statusHelp(state.activeUser)"/>
+                                <p class="ud_status_help" t-out="this.statusHelp(this.state.activeUser)"/>
                             </div>
                         </div>
 
                         <div class="ud_section_head">
                             <div class="ud_section_label">Assigned Roles</div>
+                            <span class="ud_role_count"><t t-out="(this.state.activeUser.roles || []).length"/> of <t t-out="this.state.roles.length"/> selected</span>
                         </div>
                         <div class="ud_role_editor">
-                            <div class="ud_panel_roles editable">
-                                <t t-foreach="state.activeUser.roles || []" t-as="role" t-key="role.id">
-                                    <span class="ud_role_tag editable">
-                                        <span><t t-esc="role.name"/> <small>(<t t-esc="role.permissions_count"/> perms)</small></span>
-                                        <button type="button" t-on-click="() => this.removePanelRole(role.id)" t-att-disabled="state.saving ? 'disabled' : undefined">
-                                            <i class="fa fa-times"/>
-                                        </button>
-                                    </span>
-                                </t>
-                                <input type="text"
-                                       class="ud_role_inline_input"
-                                       t-att-value="state.panelRoleSearch"
-                                       t-on-click="openPanelRolePicker"
-                                       t-on-focus="openPanelRolePicker"
-                                       t-on-input="onPanelRoleSearch"/>
-                            </div>
-                            <div t-if="state.panelRolePickerOpen" class="ud_role_picker">
-                                <t t-if="!this.panelAvailableRoles.length">
-                                    <div class="ud_empty_inner compact">No roles available.</div>
-                                </t>
-                                <t t-foreach="this.panelAvailableRoles" t-as="role" t-key="role.id">
-                                    <button type="button" class="ud_role_picker_item" t-on-mousedown.prevent="() => this.assignPanelRole(role.id)">
-                                        <span>
-                                            <strong t-esc="role.name"/>
-                                            <small><t t-esc="role.permissions_count"/> permissions</small>
-                                        </span>
-                                    </button>
-                                </t>
-                            </div>
+                            <t t-if="!this.state.roles.length">
+                                <div class="ud_empty_inner compact">No roles have been created yet.
+                                    <button type="button" class="ud_inline_btn" t-on-click="this.openRolesDirectory">Create a role</button>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div t-if="this.state.roles.length > 6" class="ud_search compact">
+                                    <i class="fa fa-search"/>
+                                    <input type="text" placeholder="Search roles..."
+                                           t-att-value="this.state.panelRoleSearch"
+                                           t-on-input="this.onPanelRoleSearch"/>
+                                </div>
+                                <div class="ud_role_checklist">
+                                    <label t-foreach="this.panelRoles" t-as="role" t-key="role.id"
+                                           t-att-class="this.isPanelRoleAssigned(role.id) ? 'checked' : ''">
+                                        <input type="checkbox"
+                                               t-att-checked="this.isPanelRoleAssigned(role.id)"
+                                               t-att-disabled="this.state.saving"
+                                               t-on-change="(ev) => this.togglePanelRole(role.id, ev)"/>
+                                        <span t-out="role.name"/>
+                                        <small t-att-title="role.permissions_count + ' permissions'" t-out="role.permissions_count"/>
+                                    </label>
+                                    <div t-if="!this.panelRoles.length" class="ud_empty_inner compact">No roles match your search.</div>
+                                </div>
+                            </t>
                         </div>
 
                         <div class="ud_stats">
-                            <div><strong t-esc="state.activeUser.base"/><span>Base</span></div>
-                            <div class="extra"><strong>+<t t-esc="state.activeUser.extra"/></strong><span>Extra</span></div>
-                            <div class="excl"><strong>-<t t-esc="state.activeUser.excluded"/></strong><span>Excluded</span></div>
+                            <div><strong t-out="this.state.activeUser.base"/><span>Base</span></div>
+                            <div class="extra"><strong>+<t t-out="this.state.activeUser.extra"/></strong><span>Extra</span></div>
+                            <div class="excl"><strong>-<t t-out="this.state.activeUser.excluded"/></strong><span>Excluded</span></div>
                         </div>
 
                         <div class="ud_rules_head">
                             <div class="ud_section_label">Access Studio Rules Affecting This User</div>
-                            <span><t t-esc="(state.activeUser.rules || []).length"/> rules active</span>
+                            <span><t t-out="(this.state.activeUser.rules || []).length"/> rules active</span>
                         </div>
                         <div class="ud_rules">
-                            <t t-if="!(state.activeUser.rules || []).length">
+                            <t t-if="!(this.state.activeUser.rules || []).length">
                                 <div class="ud_empty_inner">No active exclusion rules.</div>
                             </t>
-                            <t t-foreach="state.activeUser.rules || []" t-as="rule" t-key="rule.id">
+                            <t t-foreach="this.state.activeUser.rules || []" t-as="rule" t-key="rule.id">
                                 <div class="ud_rule">
                                     <i class="fa fa-shield"/>
                                     <div>
-                                        <strong t-esc="rule.name"/>
-                                        <p>Applied via: <b t-esc="rule.applied_via"/></p>
+                                        <strong t-out="rule.name"/>
+                                        <p>Applied via: <b t-out="rule.applied_via"/></p>
                                         <t t-foreach="rule.tags || []" t-as="tag" t-key="tag">
-                                            <span class="ud_rule_tag" t-esc="tag"/>
+                                            <span class="ud_rule_tag" t-out="tag"/>
                                         </t>
                                     </div>
-                                    <span t-att-class="'ud_risk ' + rule.risk" t-esc="rule.risk"/>
+                                    <span t-att-class="'ud_risk ' + rule.risk" t-out="rule.risk"/>
                                     <span class="ud_active"><i class="fa fa-circle"/> Active</span>
                                 </div>
                             </t>
                         </div>
 
                         <div class="ud_tabs">
-                            <button t-att-class="state.permTab === 'all' ? 'active' : ''" t-on-click="() => this.setPermTab('all')">All (<t t-esc="state.activeUser.total"/>)</button>
-                            <button t-att-class="state.permTab === 'base' ? 'active' : ''" t-on-click="() => this.setPermTab('base')">Base (<t t-esc="state.activeUser.base"/>)</button>
-                            <button t-att-class="state.permTab === 'extra' ? 'active' : ''" t-on-click="() => this.setPermTab('extra')">Extra (<t t-esc="state.activeUser.extra"/>)</button>
-                            <button t-att-class="state.permTab === 'excluded' ? 'active' : ''" t-on-click="() => this.setPermTab('excluded')">Excluded (<t t-esc="state.activeUser.excluded"/>)</button>
+                            <button t-att-class="this.state.permTab === 'all' ? 'active' : ''" t-on-click="() => this.setPermTab('all')">All (<t t-out="this.state.activeUser.total"/>)</button>
+                            <button t-att-class="this.state.permTab === 'base' ? 'active' : ''" t-on-click="() => this.setPermTab('base')">Base (<t t-out="this.state.activeUser.base"/>)</button>
+                            <button t-att-class="this.state.permTab === 'extra' ? 'active' : ''" t-on-click="() => this.setPermTab('extra')">Extra (<t t-out="this.state.activeUser.extra"/>)</button>
+                            <button t-att-class="this.state.permTab === 'excluded' ? 'active' : ''" t-on-click="() => this.setPermTab('excluded')">Excluded (<t t-out="this.state.activeUser.excluded"/>)</button>
                         </div>
                         <div class="ud_legend">
                             <span><i class="base"/> Base</span><span><i class="extra"/> + Extra</span><span><i class="excluded"/> - Exclude</span>
-                            <button class="ud_inline_btn" t-on-click="openPermissionModal">Manage Permissions</button>
+                            <button class="ud_inline_btn" t-on-click="this.openPermissionModal">Manage Permissions</button>
                         </div>
 
-                        <t t-if="state.permTab === 'all'">
+                        <t t-if="this.state.permTab === 'all'">
                             <div class="ud_categories">
-                                <t t-foreach="state.activeUser.categories || []" t-as="cat" t-key="cat.name">
+                                <t t-foreach="this.state.activeUser.categories || []" t-as="cat" t-key="cat.name">
                                     <details class="ud_category">
                                         <summary>
-                                            <span class="ud_cat_icon"><t t-esc="cat.code"/></span>
-                                            <span><strong t-esc="cat.name"/><small><t t-esc="cat.total"/> perms · <t t-esc="cat.enabled"/> enabled</small></span>
+                                            <span class="ud_cat_icon"><t t-out="cat.code"/></span>
+                                            <span><strong t-out="cat.name"/><small><t t-out="cat.total"/> perms · <t t-out="cat.enabled"/> enabled</small></span>
                                             <i class="fa fa-chevron-down"/>
                                         </summary>
                                         <div class="ud_perm_list">
                                             <t t-foreach="cat.permissions || []" t-as="perm" t-key="perm.id + '-' + perm.type">
-                                                <div class="ud_perm"><i t-att-class="perm.dot"/><span t-esc="perm.full_name"/><b t-esc="perm.status"/></div>
+                                                <div class="ud_perm"><i t-att-class="perm.dot"/><span t-out="perm.full_name"/><b t-out="perm.status"/></div>
                                             </t>
                                         </div>
                                     </details>
@@ -404,7 +408,7 @@
                             <div class="ud_perm_list single">
                                 <t t-if="!this.panelPermissions.length"><div class="ud_empty_inner">No permissions in this group.</div></t>
                                 <t t-foreach="this.panelPermissions" t-as="perm" t-key="perm.id + '-' + perm.type">
-                                    <div class="ud_perm"><i t-att-class="perm.dot"/><span t-esc="perm.full_name"/><b t-esc="perm.status"/></div>
+                                    <div class="ud_perm"><i t-att-class="perm.dot"/><span t-out="perm.full_name"/><b t-out="perm.status"/></div>
                                 </t>
                             </div>
                         </t>
@@ -415,57 +419,57 @@
                                     <div class="ud_section_label">Recent Changes</div>
                                     <p>Permissions, roles, and matching Access Studio rule updates.</p>
                                 </div>
-                                <span><t t-esc="state.activityLoaded"/>/<t t-esc="state.activityTotal"/></span>
+                                <span><t t-out="this.state.activityLoaded"/>/<t t-out="this.state.activityTotal"/></span>
                             </div>
-                            <t t-if="state.activityLoading and !state.activityRecords.length">
+                            <t t-if="this.state.activityLoading and !this.state.activityRecords.length">
                                 <div class="ud_empty_inner">Loading recent changes...</div>
                             </t>
-                            <t t-elif="!state.activityRecords.length">
+                            <t t-elif="!this.state.activityRecords.length">
                                 <div class="ud_empty_inner">No recent permission activity for this user.</div>
                             </t>
                             <t t-else="">
                                 <div class="ud_timeline">
-                                    <t t-foreach="state.activityRecords" t-as="item" t-key="item.id">
+                                    <t t-foreach="this.state.activityRecords" t-as="item" t-key="item.id">
                                         <div t-att-class="'ud_timeline_item ' + item.indicator">
                                             <span class="ud_timeline_icon"><i t-att-class="this.activityIconClass(item)"/></span>
                                             <div class="ud_timeline_body">
                                                 <div class="ud_timeline_top">
-                                                    <span t-att-class="'ud_activity_type ' + item.indicator" t-esc="item.category"/>
-                                                    <strong t-esc="item.action"/>
-                                                    <span t-if="item.subject" class="ud_activity_subject" t-esc="item.subject"/>
+                                                    <span t-att-class="'ud_activity_type ' + item.indicator" t-out="item.category"/>
+                                                    <strong t-out="item.action"/>
+                                                    <span t-if="item.subject" class="ud_activity_subject" t-out="item.subject"/>
                                                 </div>
-                                                <p class="ud_activity_summary" t-esc="item.details"/>
+                                                <p class="ud_activity_summary" t-out="item.details"/>
                                                 <t t-if="(item.changes || []).length">
                                                     <div class="ud_change_grid">
-                                                        <t t-foreach="item.changes" t-as="change" t-key="change.field">
+                                                        <t t-foreach="item.changes" t-as="change" t-key="change_index">
                                                             <div>
                                                                 <t t-if="change.message">
-                                                                    <span class="ud_change_message" t-esc="change.message"/>
+                                                                    <span class="ud_change_message" t-out="change.message"/>
                                                                 </t>
                                                                 <t t-else="">
-                                                                    <b t-esc="change.field"/>
-                                                                    <span><em>Before</em><t t-esc="change.old"/></span>
-                                                                    <span><em>After</em><t t-esc="change.new"/></span>
+                                                                    <b t-out="change.field"/>
+                                                                    <span><em>Before</em><t t-out="change.old"/></span>
+                                                                    <span><em>After</em><t t-out="change.new"/></span>
                                                                 </t>
                                                             </div>
                                                         </t>
                                                     </div>
                                                 </t>
                                                 <div class="ud_timeline_meta">
-                                                    <span><i class="fa fa-clock-o"/> <t t-esc="item.timestamp"/></span>
-                                                    <span t-esc="item.ago"/>
-                                                    <span>by <t t-esc="item.performed_by || 'System'"/></span>
+                                                    <span><i class="fa fa-clock-o"/> <t t-out="item.timestamp"/></span>
+                                                    <span t-out="item.ago"/>
+                                                    <span>by <t t-out="item.performed_by || 'System'"/></span>
                                                 </div>
                                             </div>
                                         </div>
                                     </t>
                                 </div>
                                 <div class="ud_activity_actions">
-                                    <button t-if="state.activityLoaded &lt; state.activityTotal" type="button" class="ud_inline_btn" t-on-click="showMoreActivity" t-att-disabled="state.activityLoading ? 'disabled' : undefined">
-                                        <t t-if="state.activityLoading">Loading...</t>
+                                    <button t-if="this.state.activityLoaded &lt; this.state.activityTotal" type="button" class="ud_inline_btn" t-on-click="this.showMoreActivity" t-att-disabled="this.state.activityLoading ? 'disabled' : undefined">
+                                        <t t-if="this.state.activityLoading">Loading...</t>
                                         <t t-else="">Load more</t>
                                     </button>
-                                    <button t-if="state.activityRecords.length &gt; 15" type="button" class="ud_inline_btn ghost" t-on-click="showLessActivity" t-att-disabled="state.activityLoading ? 'disabled' : undefined">Show less</button>
+                                    <button t-if="this.state.activityRecords.length &gt; 15" type="button" class="ud_inline_btn ghost" t-on-click="this.showLessActivity" t-att-disabled="this.state.activityLoading ? 'disabled' : undefined">Show less</button>
                                 </div>
                             </t>
                         </div>
@@ -473,73 +477,73 @@
 
                     <div class="ud_panel_footer">
                         <div class="ud_actions_wrap">
-                            <button class="ud_footer_btn" t-on-click="toggleActions"><i class="fa fa-cog"/> Actions <i class="fa fa-caret-down"/></button>
-                            <div t-att-class="'ud_actions_menu' + (state.actionOpen ? ' open' : '')">
+                            <button class="ud_footer_btn" t-on-click="this.toggleActions"><i class="fa fa-cog"/> Actions <i class="fa fa-caret-down"/></button>
+                            <div t-att-class="'ud_actions_menu' + (this.state.actionOpen ? ' open' : '')">
                                 <div class="ud_menu_label">Permission Actions</div>
-                                <button t-on-click="grantAll"><i class="fa fa-check-circle-o"/> Grant All Permissions</button>
-                                <button class="danger" t-on-click="revokeAll"><i class="fa fa-ban"/> Revoke All Permissions</button>
-                                <button t-on-click="openCloneModal"><i class="fa fa-clone"/> Clone Permissions from User</button>
-                                <button t-on-click="openRoleModal"><i class="fa fa-star-o"/> Bulk Role Assignment</button>
-                                <button t-on-click="openPermissionModal"><i class="fa fa-key"/> Manage Direct Permissions</button>
-                                <button t-on-click="exportPermissions"><i class="fa fa-download"/> Export Permissions</button>
+                                <button t-on-click="this.grantAll"><i class="fa fa-check-circle-o"/> Grant All Permissions</button>
+                                <button class="danger" t-on-click="this.revokeAll"><i class="fa fa-ban"/> Revoke All Permissions</button>
+                                <button t-on-click="this.openCloneModal"><i class="fa fa-clone"/> Clone Permissions from User</button>
+                                <button t-on-click="this.openRoleModal"><i class="fa fa-star-o"/> Bulk Role Assignment</button>
+                                <button t-on-click="this.openPermissionModal"><i class="fa fa-key"/> Manage Direct Permissions</button>
+                                <button t-on-click="this.exportPermissions"><i class="fa fa-download"/> Export Permissions</button>
                                 <div class="ud_menu_label border">Default</div>
-                                <button t-on-click="changePassword"><i class="fa fa-lock"/> Change Password</button>
-                                <button t-on-click="resetPassword"><i class="fa fa-envelope-o"/> Send Password Reset</button>
-                                <button t-on-click="disable2FA"><i class="fa fa-shield"/> Disable Two-Factor Auth</button>
-                                <button t-on-click="invite2FA"><i class="fa fa-shield"/> Invite to Use 2FA</button>
-                                <button t-on-click="archiveUser"><i class="fa fa-archive"/> Archive</button>
-                                <button class="danger" t-on-click="deleteUser"><i class="fa fa-trash-o"/> Delete</button>
+                                <button t-on-click="this.changePassword"><i class="fa fa-lock"/> Change Password</button>
+                                <button t-on-click="this.resetPassword"><i class="fa fa-envelope-o"/> Send Password Reset</button>
+                                <button t-on-click="this.disable2FA"><i class="fa fa-shield"/> Disable Two-Factor Auth</button>
+                                <button t-on-click="this.invite2FA"><i class="fa fa-shield"/> Invite to Use 2FA</button>
+                                <button t-on-click="this.archiveUser"><i class="fa fa-archive"/> Archive</button>
+                                <button class="danger" t-on-click="this.deleteUser"><i class="fa fa-trash-o"/> Delete</button>
                             </div>
                         </div>
-                        <button class="ud_footer_btn" t-on-click="openRequestModal">Request Permission</button>
-                        <button class="ud_done" t-on-click="closePanel">Done</button>
+                        <button class="ud_footer_btn" t-on-click="this.openRequestModal">Request Permission</button>
+                        <button class="ud_done" t-on-click="this.closePanel">Done</button>
                     </div>
                 </t>
             </aside>
 
-            <div t-att-class="'ud_modal_overlay' + (state.requestOpen ? ' open' : '')" t-on-click.self="closeRequestModal">
+            <div t-att-class="'ud_modal_overlay' + (this.state.requestOpen ? ' open' : '')" t-on-click.self="this.closeRequestModal">
                 <div class="ud_modal">
-                    <div class="ud_modal_head"><h2>Request Permission</h2><button t-on-click="closeRequestModal"><i class="fa fa-times"/></button></div>
+                    <div class="ud_modal_head"><h2>Request Permission</h2><button t-on-click="this.closeRequestModal"><i class="fa fa-times"/></button></div>
                     <div class="ud_modal_body">
-                        <div class="ud_form_group"><label>Requesting For</label><input class="ud_input" readonly="readonly" t-att-value="state.activeUser ? state.activeUser.name : ''" t-ref="requestUser"/></div>
+                        <div class="ud_form_group"><label>Requesting For</label><input class="ud_input" readonly="readonly" t-att-value="this.state.activeUser ? this.state.activeUser.name : ''" t-ref="this.userRef"/></div>
                         <div class="ud_radio_row">
-                            <button t-att-class="state.requestType === 'grant' ? 'selected' : ''" t-on-click="() => this.setRequestType('grant')">+ Extra Permission</button>
-                            <button t-att-class="state.requestType === 'deny' ? 'selected' : ''" t-on-click="() => this.setRequestType('deny')">Remove Exclusion</button>
+                            <button t-att-class="this.state.requestType === 'grant' ? 'selected' : ''" t-on-click="() => this.setRequestType('grant')">+ Extra Permission</button>
+                            <button t-att-class="this.state.requestType === 'deny' ? 'selected' : ''" t-on-click="() => this.setRequestType('deny')">Remove Exclusion</button>
                         </div>
-                        <div class="ud_form_group"><label>Application / Module</label><select class="ud_input" t-ref="requestCategory" t-on-change="(ev) => this.onRequestCategory(ev)"><option value="">Select module...</option><t t-foreach="this.requestCategories" t-as="cat" t-key="cat"><option t-att-value="cat"><t t-esc="cat"/></option></t></select></div>
-                        <div class="ud_form_group"><label>Specific Permission</label><select class="ud_input" t-ref="requestGroup"><option value="">Select permission...</option><t t-foreach="this.requestGroups" t-as="group" t-key="group.id"><option t-att-value="group.id"><t t-esc="group.full_name"/></option></t></select></div>
-                        <div class="ud_form_group"><label>Duration</label><div t-att-class="'ud_duration' + (state.durationType === 'temporary' ? ' three' : '')"><select class="ud_input" t-ref="requestDuration" t-on-change="(ev) => this.onDurationType(ev)"><option value="permanent">Permanent</option><option value="temporary">Temporary</option></select><t t-if="state.durationType === 'temporary'"><input class="ud_input" type="number" min="1" value="1" t-ref="requestDurationValue"/><select class="ud_input" t-ref="requestDurationUnit"><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option><option value="months">Months</option><option value="years">Years</option></select></t></div></div>
-                        <div class="ud_form_group"><label>Reason</label><textarea class="ud_input" rows="3" t-ref="requestReason" placeholder="Explain why this permission is needed."/></div>
+                        <div class="ud_form_group"><label>Application / Module</label><select class="ud_input" t-ref="this.categoryRef" t-on-change="(ev) => this.onRequestCategory(ev)"><option value="">Select module...</option><t t-foreach="this.requestCategories" t-as="cat" t-key="cat"><option t-att-value="cat"><t t-out="cat"/></option></t></select></div>
+                        <div class="ud_form_group"><label>Specific Permission</label><select class="ud_input" t-ref="this.groupRef"><option value="">Select permission...</option><t t-foreach="this.requestGroups" t-as="group" t-key="group.id"><option t-att-value="group.id"><t t-out="group.full_name"/></option></t></select></div>
+                        <div class="ud_form_group"><label>Duration</label><div t-att-class="'ud_duration' + (this.state.durationType === 'temporary' ? ' three' : '')"><select class="ud_input" t-ref="this.durationRef" t-on-change="(ev) => this.onDurationType(ev)"><option value="permanent">Permanent</option><option value="temporary">Temporary</option></select><t t-if="this.state.durationType === 'temporary'"><input class="ud_input" type="number" min="1" value="1" t-ref="this.durationValueRef"/><select class="ud_input" t-ref="this.durationUnitRef"><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option><option value="months">Months</option><option value="years">Years</option></select></t></div></div>
+                        <div class="ud_form_group"><label>Reason</label><textarea class="ud_input" rows="3" t-ref="this.reasonRef" placeholder="Explain why this permission is needed."/></div>
                     </div>
-                    <div class="ud_modal_footer"><button t-on-click="closeRequestModal">Cancel</button><button class="primary" t-on-click="submitRequest" t-att-disabled="state.saving ? 'disabled' : undefined">Submit Request</button></div>
+                    <div class="ud_modal_footer"><button t-on-click="this.closeRequestModal">Cancel</button><button class="primary" t-on-click="this.submitRequest" t-att-disabled="this.state.saving ? 'disabled' : undefined">Submit Request</button></div>
                 </div>
             </div>
 
-            <div t-att-class="'ud_modal_overlay' + (state.cloneModalOpen ? ' open' : '')" t-on-click.self="closeCloneModal">
+            <div t-att-class="'ud_modal_overlay' + (this.state.cloneModalOpen ? ' open' : '')" t-on-click.self="this.closeCloneModal">
                 <div class="ud_modal small">
-                    <div class="ud_modal_head"><h2>Clone Permissions</h2><button t-on-click="closeCloneModal"><i class="fa fa-times"/></button></div>
-                    <div class="ud_modal_body"><div class="ud_form_group"><label>Clone From</label><select class="ud_input" t-ref="cloneUser"><t t-foreach="state.users.filter((u) => !state.activeUser || u.id !== state.activeUser.id)" t-as="user" t-key="user.id"><option t-att-value="user.id"><t t-esc="user.name"/></option></t></select></div></div>
-                    <div class="ud_modal_footer"><button t-on-click="closeCloneModal">Cancel</button><button class="primary" t-on-click="clonePermissions">Clone</button></div>
+                    <div class="ud_modal_head"><h2>Clone Permissions</h2><button t-on-click="this.closeCloneModal"><i class="fa fa-times"/></button></div>
+                    <div class="ud_modal_body"><div class="ud_form_group"><label>Clone From</label><select class="ud_input" t-ref="this.cloneUserRef"><t t-foreach="this.state.users.filter((u) => !this.state.activeUser || u.id !== this.state.activeUser.id)" t-as="user" t-key="user.id"><option t-att-value="user.id"><t t-out="user.name"/></option></t></select></div></div>
+                    <div class="ud_modal_footer"><button t-on-click="this.closeCloneModal">Cancel</button><button class="primary" t-on-click="this.clonePermissions">Clone</button></div>
                 </div>
             </div>
 
-            <div t-att-class="'ud_modal_overlay' + (state.roleModalOpen ? ' open' : '')" t-on-click.self="closeRoleModal">
+            <div t-att-class="'ud_modal_overlay' + (this.state.roleModalOpen ? ' open' : '')" t-on-click.self="this.closeRoleModal">
                 <div class="ud_modal wide">
                     <div class="ud_modal_head">
                         <div>
-                            <h2><t t-if="state.roleModalMode === 'bulk'">Assign Roles</t><t t-else="">Manage Roles</t></h2>
-                            <p t-if="state.roleModalMode === 'bulk'">Assign selected roles to <t t-esc="state.selectedUserIds.length"/> selected users.</p>
-                            <p t-else=""><t t-esc="this.roleSummary.assigned"/> assigned of <t t-esc="this.roleSummary.total"/> available roles.</p>
+                            <h2><t t-if="this.state.roleModalMode === 'bulk'">Assign Roles</t><t t-else="">Manage Roles</t></h2>
+                            <p t-if="this.state.roleModalMode === 'bulk'">Assign selected roles to <t t-out="this.state.selectedUserIds.length"/> selected users.</p>
+                            <p t-else=""><t t-out="this.roleSummary.assigned"/> assigned of <t t-out="this.roleSummary.total"/> available roles.</p>
                         </div>
-                        <button t-on-click="closeRoleModal"><i class="fa fa-times"/></button>
+                        <button t-on-click="this.closeRoleModal"><i class="fa fa-times"/></button>
                     </div>
                     <div class="ud_modal_body">
                         <div class="ud_role_toolbar">
                             <div class="ud_search compact"><i class="fa fa-search"/><input type="text" placeholder="Search roles..." t-on-input="(ev) => this.onRoleSearch(ev)"/></div>
                             <div class="ud_segmented">
-                                <button t-att-class="state.roleFilter === 'all' ? 'active' : ''" t-on-click="() => this.setRoleFilter('all')">All <span t-esc="this.roleSummary.total"/></button>
-                                <button t-att-class="state.roleFilter === 'assigned' ? 'active' : ''" t-on-click="() => this.setRoleFilter('assigned')">Assigned <span t-esc="this.roleSummary.assigned"/></button>
-                                <button t-att-class="state.roleFilter === 'unassigned' ? 'active' : ''" t-on-click="() => this.setRoleFilter('unassigned')">Unassigned <span t-esc="this.roleSummary.unassigned"/></button>
+                                <button t-att-class="this.state.roleFilter === 'all' ? 'active' : ''" t-on-click="() => this.setRoleFilter('all')">All <span t-out="this.roleSummary.total"/></button>
+                                <button t-att-class="this.state.roleFilter === 'assigned' ? 'active' : ''" t-on-click="() => this.setRoleFilter('assigned')">Assigned <span t-out="this.roleSummary.assigned"/></button>
+                                <button t-att-class="this.state.roleFilter === 'unassigned' ? 'active' : ''" t-on-click="() => this.setRoleFilter('unassigned')">Unassigned <span t-out="this.roleSummary.unassigned"/></button>
                             </div>
                         </div>
                         <div class="ud_role_grid upgraded">
@@ -548,8 +552,8 @@
                                 <button t-att-class="this.isRoleChecked(role.id) ? 'checked' : ''" t-on-click="() => this.toggleRole(role.id)">
                                     <input type="checkbox" t-att-checked="this.isRoleChecked(role.id) ? 'checked' : undefined"/>
                                     <span>
-                                        <strong t-esc="role.name"/>
-                                        <small><t t-esc="role.permissions_count"/> permissions</small>
+                                        <strong t-out="role.name"/>
+                                        <small><t t-out="role.permissions_count"/> permissions</small>
                                     </span>
                                     <b t-att-class="this.isRoleChecked(role.id) ? 'ud_alloc assigned' : 'ud_alloc'">
                                         <t t-if="this.isRoleChecked(role.id)">Assigned</t>
@@ -559,18 +563,18 @@
                             </t>
                         </div>
                     </div>
-                    <div class="ud_modal_footer"><button t-on-click="closeRoleModal">Cancel</button><button class="primary" t-on-click="applyRoles"><t t-if="state.roleModalMode === 'bulk'">Assign Roles</t><t t-else="">Apply Roles</t></button></div>
+                    <div class="ud_modal_footer"><button t-on-click="this.closeRoleModal">Cancel</button><button class="primary" t-on-click="this.applyRoles"><t t-if="this.state.roleModalMode === 'bulk'">Assign Roles</t><t t-else="">Apply Roles</t></button></div>
                 </div>
             </div>
 
-            <div t-att-class="'ud_modal_overlay' + (state.permissionModalOpen ? ' open' : '')" t-on-click.self="closePermissionModal">
+            <div t-att-class="'ud_modal_overlay' + (this.state.permissionModalOpen ? ' open' : '')" t-on-click.self="this.closePermissionModal">
                 <div class="ud_modal xwide">
                     <div class="ud_modal_head">
                         <div>
                             <h2>Permission Manager</h2>
                             <p>Grant a permission directly, block a permission for this user, or return it to role/default behavior.</p>
                         </div>
-                        <button t-on-click="closePermissionModal"><i class="fa fa-times"/></button>
+                        <button t-on-click="this.closePermissionModal"><i class="fa fa-times"/></button>
                     </div>
                     <div class="ud_modal_body">
                         <div class="ud_perm_flow">
@@ -579,18 +583,18 @@
                             <div><b>Undo custom change</b><span><strong>Use Role Default</strong> removes direct grants and exclusions.</span></div>
                         </div>
                         <div class="ud_perm_summary">
-                            <button t-att-class="state.permissionStateFilter === 'all' ? 'active' : ''" t-on-click="() => this.setPermissionStateFilter('all')"><strong t-esc="this.permissionSummary.total"/><span>All</span></button>
-                            <button t-att-class="state.permissionStateFilter === 'base' ? 'active base' : 'base'" t-on-click="() => this.setPermissionStateFilter('base')"><strong t-esc="this.permissionSummary.base"/><span>Role/Base</span></button>
-                            <button t-att-class="state.permissionStateFilter === 'extra' ? 'active extra' : 'extra'" t-on-click="() => this.setPermissionStateFilter('extra')"><strong t-esc="this.permissionSummary.extra"/><span>+ Extra</span></button>
-                            <button t-att-class="state.permissionStateFilter === 'excluded' ? 'active excluded' : 'excluded'" t-on-click="() => this.setPermissionStateFilter('excluded')"><strong t-esc="this.permissionSummary.excluded"/><span>Excluded</span></button>
-                            <button t-att-class="state.permissionStateFilter === 'none' ? 'active' : ''" t-on-click="() => this.setPermissionStateFilter('none')"><strong t-esc="this.permissionSummary.unassigned"/><span>Unassigned</span></button>
+                            <button t-att-class="this.state.permissionStateFilter === 'all' ? 'active' : ''" t-on-click="() => this.setPermissionStateFilter('all')"><strong t-out="this.permissionSummary.total"/><span>All</span></button>
+                            <button t-att-class="this.state.permissionStateFilter === 'base' ? 'active base' : 'base'" t-on-click="() => this.setPermissionStateFilter('base')"><strong t-out="this.permissionSummary.base"/><span>Role/Base</span></button>
+                            <button t-att-class="this.state.permissionStateFilter === 'extra' ? 'active extra' : 'extra'" t-on-click="() => this.setPermissionStateFilter('extra')"><strong t-out="this.permissionSummary.extra"/><span>+ Extra</span></button>
+                            <button t-att-class="this.state.permissionStateFilter === 'excluded' ? 'active excluded' : 'excluded'" t-on-click="() => this.setPermissionStateFilter('excluded')"><strong t-out="this.permissionSummary.excluded"/><span>Excluded</span></button>
+                            <button t-att-class="this.state.permissionStateFilter === 'none' ? 'active' : ''" t-on-click="() => this.setPermissionStateFilter('none')"><strong t-out="this.permissionSummary.unassigned"/><span>Unassigned</span></button>
                         </div>
                         <div class="ud_perm_tools">
                             <div class="ud_search compact"><i class="fa fa-search"/><input type="text" placeholder="Search permissions..." t-on-input="(ev) => this.onPermissionSearch(ev)"/></div>
                             <select class="ud_select" t-on-change="(ev) => this.onPermissionCategory(ev)">
                                 <option value="">All Applications</option>
                                 <t t-foreach="this.permissionCategories" t-as="category" t-key="category">
-                                    <option t-att-value="category"><t t-esc="category"/></option>
+                                    <option t-att-value="category"><t t-out="category"/></option>
                                 </t>
                             </select>
                         </div>
@@ -599,10 +603,10 @@
                             <t t-foreach="this.permissionCatalog" t-as="group" t-key="group.id">
                                 <div t-att-class="'ud_permission_choice ' + this.permissionState(group.id)">
                                     <div>
-                                        <strong t-esc="group.full_name"/>
-                                        <small><t t-esc="group.category"/> · <t t-esc="this.permissionStateHint(group.id)"/></small>
+                                        <strong t-out="group.full_name"/>
+                                        <small><t t-out="group.category"/> · <t t-out="this.permissionStateHint(group.id)"/></small>
                                     </div>
-                                    <span t-att-class="'ud_perm_state ' + this.permissionState(group.id)" t-esc="this.permissionStateLabel(group.id)"/>
+                                    <span t-att-class="'ud_perm_state ' + this.permissionState(group.id)" t-out="this.permissionStateLabel(group.id)"/>
                                     <div class="ud_perm_choice_actions">
                                         <button t-att-class="this.permissionState(group.id) === 'none' || this.permissionState(group.id) === 'base' || this.permissionState(group.id) === 'assigned' ? 'active' : ''" t-on-click="() => this.setPermissionState(group.id, 'none')">Use Role Default</button>
                                         <button t-att-class="this.permissionState(group.id) === 'extra' ? 'active extra' : 'extra'" t-on-click="() => this.setPermissionState(group.id, 'extra')">Grant to User</button>
@@ -612,7 +616,7 @@
                             </t>
                         </div>
                     </div>
-                    <div class="ud_modal_footer"><button t-on-click="closePermissionModal">Cancel</button><button class="primary" t-on-click="applyPermissions">Apply Permissions</button></div>
+                    <div class="ud_modal_footer"><button t-on-click="this.closePermissionModal">Cancel</button><button class="primary" t-on-click="this.applyPermissions">Apply Permissions</button></div>
                 </div>
             </div>
         </div>

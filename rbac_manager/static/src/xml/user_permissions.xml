@@ -10,41 +10,10 @@
                         <h2 class="page-title">User Permissions</h2>
                     </div>
                     <div class="topbar-actions">
-                        <div class="dropdown user-actions">
-                            <button class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">
-                                ⚙️ Actions
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li>
-                                    <a class="dropdown-item has-icon archive" t-on-click="archiveUser">Archive</a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item has-icon duplicate" t-on-click="duplicateUser">Duplicate</a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item has-icon delete text-danger" t-on-click="deleteUser">Delete</a>
-                                </li>
-                                <li>
-                                    <hr class="dropdown-divider"/>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" t-on-click="openPreferences">Preferences</a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" t-on-click="changePassword">Change Password</a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" t-on-click="disable2FA">Disable two-factor authentication</a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" t-on-click="resetPassword">Send Password Reset Instructions</a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" t-on-click="privacyLookup">Privacy Lookup</a>
-                                </li>
-                            </ul>
-                        </div>
-                        <button class="btn btn-primary" t-on-click="request_permissions">
+                        <RBACUserActionsMenu t-if="this.user?.[0]" userId="this.user[0].id"
+                                             listAction="'rbac_manager.act_window_res_users_list_user_permission'"
+                                             openMethod="'client_action_view_user_permission'"/>
+                        <button class="btn btn-primary" t-on-click="this.request_permissions">
                             ✏️ Manage Permissions
                         </button>
                     </div>
@@ -54,16 +23,16 @@
                 <div class="user-inline-card">
                     <div class="user-left">
                         <div class="user-avatar">
-                            <t t-esc="this.getInitials(this.user[0]?.name)"/>
+                            <t t-out="this.getInitials(this.user[0]?.name)"/>
                         </div>
                         <div class="user-meta">
                             <h3>
-                                <t t-esc="this.user[0]?.name"/>
+                                <t t-out="this.user[0]?.name"/>
                             </h3>
                             <p>
-                                <t t-esc="this.user[0]?.email"/>
+                                <t t-out="this.user[0]?.email"/>
                                 • Employee ID:
-                                <t t-esc="this.data?.employee?.barcode || 'N/A'"/>
+                                <t t-out="this.data?.employee?.barcode || 'N/A'"/>
                             </p>
                         </div>
                     </div>
@@ -77,23 +46,23 @@
                     <div class="request-item">
                         <div class="request-info">
                             <h4>
-                                <t t-esc="rbac_permission.type === 'grant' ? 'Extra Permission' : 'Exclusion' "/>
+                                <t t-out="rbac_permission.type === 'grant' ? 'Extra Permission' : 'Exclusion' "/>
                                 Request ::
-                                <t t-esc="rbac_permission.group.name"/>
+                                <t t-out="rbac_permission.group.name"/>
                             </h4>
                             <div class="request-meta">
                                 <span>📅 Requested:
-                                    <t t-esc="rbac_permission.created_on"/>
+                                    <t t-out="rbac_permission.created_on"/>
                                     ago
                                 </span>
                                 <span>👤 By:
-                                    <t t-esc="rbac_permission.created_by"/>
+                                    <t t-out="rbac_permission.created_by"/>
                                 </span>
                             </div>
                         </div>
                         <div style="display: flex; gap: 8px;">
                             <div t-att-class=" 'status-badge ' + rbac_permission.state">
-                                <t t-esc="rbac_permission.state"/>
+                                <t t-out="rbac_permission.state"/>
                             </div>
                         </div>
                     </div>
@@ -103,7 +72,7 @@
             <div class="role-badges">
                 <div class="section-header">
                     <h3>Assigned Roles &amp; Exceptions</h3>
-                    <button class="btn btn-primary" style="margin-left: auto;" t-on-click="requestRoles">
+                    <button class="btn btn-primary" style="margin-left: auto;" t-on-click="this.requestRoles">
                         ⚙️ Manage Roles
                     </button>
                 </div>
@@ -111,15 +80,15 @@
                     <t t-foreach="this.data?.assigned_roles" t-as="assigned_role"
                        t-key="assigned_role.id + '_user_permission' ">
                         <div class="role-badge role_name">Role:
-                            <t t-esc="assigned_role.name"/>
+                            <t t-out="assigned_role.name"/>
                         </div>
                     </t>
                     <div class="role-badge exclusion">❌
-                        <t t-esc="this.data?.exclusion"/>
+                        <t t-out="this.data?.exclusion"/>
                         Exclusions
                     </div>
                     <div class="role-badge extra">➕
-                        <t t-esc="this.data?.extra"/>
+                        <t t-out="this.data?.extra"/>
                         Extra Permissions
                     </div>
                 </div>
@@ -132,25 +101,25 @@
                         <div class="summary-item">
                             <span class="summary-label">Total Granted</span>
                             <span class="summary-value">
-                                <t t-esc="this.data?.total.granted"/>
+                                <t t-out="this.data?.total.granted"/>
                             </span>
                         </div>
                         <div class="summary-item">
                             <span class="summary-label">Total Denied</span>
                             <span class="summary-value">
-                                <t t-esc="this.data?.total.denied"/>
+                                <t t-out="this.data?.total.denied"/>
                             </span>
                         </div>
                         <div class="summary-item">
                             <span class="summary-label">High-risk Granted</span>
                             <span class="summary-value high-risk">
-                                <t t-esc="this.data?.total.high_risk_granted"/>
+                                <t t-out="this.data?.total.high_risk_granted"/>
                             </span>
                         </div>
                         <div class="summary-item">
                             <span class="summary-label">Last Updated</span>
                             <span class="summary-value">
-                                <t t-esc="this.data?.updated_on"/>
+                                <t t-out="this.data?.updated_on"/>
                                 ago
                             </span>
                         </div>
@@ -161,10 +130,10 @@
                         <t t-foreach="this.data?.categories" t-as="category" t-key="category + '_by_category' ">
                             <div class="category-item" t-if="this.data?.categories[category].granted !== 0">
                                 <span class="category-name">
-                                    <t t-esc="category"/>
+                                    <t t-out="category"/>
                                 </span>
-                                <span class="category-fraction"><t t-esc="this.data?.categories[category].granted"/>/
-                                    <t t-esc="this.data?.categories[category].total"/>
+                                <span class="category-fraction"><t t-out="this.data?.categories[category].granted"/>/
+                                    <t t-out="this.data?.categories[category].total"/>
                                 </span>
                             </div>
                         </t>
@@ -189,7 +158,7 @@
 
                 <div class="permissions-table">
                     <div class="table-header">
-                        <div class="table-title">All Permissions (<t t-esc="this.data?.all_groups_count"/>)
+                        <div class="table-title">All Permissions (<t t-out="this.data?.all_groups_count"/>)
                         </div>
                         <div class="table-filters">
                             <div class="filter-tab all active" t-on-click="(ev) => this.toggle_filters(ev.target)">All
@@ -212,16 +181,16 @@
                                 <t t-if="this.data?.all_categories[category][field]['group']">
                                     <div class="permission-row">
                                         <div class="permission-category">
-                                            <t t-esc="category"/>
+                                            <t t-out="category"/>
                                         </div>
                                         <div class="permission-details">
                                             <h4>
-                                                <t t-esc="this.data?.all_categories[category][field]['group']['name']"/>
+                                                <t t-out="this.data?.all_categories[category][field]['group']['name']"/>
                                             </h4>
                                             <div class="permission-code"></div>
                                         </div>
                                         <div t-att-class="'risk-badge ' +  this.data?.all_categories[category][field]['group']['risk_level']">
-                                            <t t-esc="this.data?.all_categories[category][field]['group']['risk_level']"/>
+                                            <t t-out="this.data?.all_categories[category][field]['group']['risk_level']"/>
                                         </div>
                                         <t t-set="permission_type_id"
                                            t-value="this.data.all_categories[category][field]['group']['id']"/>
@@ -239,16 +208,16 @@
                                        t-key="group.id">
                                         <div class="permission-row">
                                             <div class="permission-category">
-                                                <t t-esc="category"/>
+                                                <t t-out="category"/>
                                             </div>
                                             <div class="permission-details">
                                                 <h4>
-                                                    <t t-esc="group.name"/>
+                                                    <t t-out="group.name"/>
                                                 </h4>
                                                 <div class="permission-code"></div>
                                             </div>
                                             <div t-att-class="'risk-badge ' +  group.risk_level">
-                                                <t t-esc="group.risk_level"/>
+                                                <t t-out="group.risk_level"/>
                                             </div>
                                             <t t-set="permission_type_id" t-value="group.id"/>
                                             <t t-call="rbac.permission_type"/>
@@ -293,7 +262,7 @@
                t-key="tag + '_permission_type_' + permission_type_id ">
                 <t t-if="tag.startsWith('role_')">
                     <div class="source-tag role">Role:
-                        <t t-esc="this.data?.roles[tag.substring(5)]"/>
+                        <t t-out="this.data?.roles[tag.substring(5)]"/>
                     </div>
                 </t>
                 <t t-elif="tag.startsWith('excluded')">
@@ -306,7 +275,7 @@
                     <div class="source-tag initial">Base</div>
                 </t>
                 <t t-else="">
-                    <div class="source-tag unknown">Unknown (<t t-esc="tag"/>)
+                    <div class="source-tag unknown">Unknown (<t t-out="tag"/>)
                     </div>
                 </t>
             </t>

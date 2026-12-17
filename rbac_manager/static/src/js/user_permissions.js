@@ -1,17 +1,19 @@
 /* @odoo-module */
 
-import {ensureJQuery} from '@web/core/ensure_jquery';
-import {Component, onMounted, onWillStart} from "@odoo/owl";
+import {Component, onMounted, onWillStart, useProps} from "@odoo/owl";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
-import {loadCSS} from "@web/core/assets";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import {RBACUserActionsMenu} from "@rbac_manager/js/user_actions_menu";
 import {RBACPermissionsDialog, RBACRolesDialog} from "@rbac_manager/js/permission_dialog";
+import {$} from "@rbac_manager/js/dom";
+import {render} from "@web/owl2/utils";
 
 
 export class RBACUserPermissions extends Component {
     static template = "rbac.UserPermissions";
+    static components = {RBACUserActionsMenu};
+    props = useProps();
 
     setup() {
         super.setup();
@@ -28,169 +30,7 @@ export class RBACUserPermissions extends Component {
         });
         onWillStart(async () => {
             await this.fetch_data();
-            await ensureJQuery();
         });
-    }
-
-    async archiveUser() {
-        const userId = this.user?.[0]?.id;
-        if (!userId) return;
-        this.dialogService.add(ConfirmationDialog, {
-            title: "Archive User",
-            body: "Are you sure you want to archive this user?",
-            confirmLabel: "Confirm",
-            cancelLabel: "Cancel",
-            confirm: async () => {
-                try {
-                    const result = await this.orm.call("res.users", "write", [[userId], { active: false }]);
-                    if (result) {
-                        this.notification.add("User archived successfully", { type: "success" });
-                        window.location.href = "/odoo/user_permission/";
-                    } else {
-                        this.notification.add("Failed to archive user", { type: "danger" });
-                    }
-                } catch (error) {
-                    console.error(error);
-                    this.notification.add("Error archiving user", { type: "danger" });
-                }
-            },
-            cancel: () => {},
-        });
-    }
-
-    async duplicateUser() {
-        const userId = this.user?.[0]?.id;
-        if (!userId) return;
-        try {
-            const newUserId = await this.orm.call("res.users", "copy", [[userId]]);
-            if (newUserId) {
-                this.notification.add("User duplicated successfully", { type: "success" });
-                window.location.href = `/odoo/user_permission/${newUserId}`;
-            } else {
-                this.notification.add("Failed to duplicate user", { type: "danger" });
-            }
-        } catch (error) {
-            console.error(error);
-            this.notification.add("Error duplicating user", { type: "danger" });
-        }
-    }
-
-    async deleteUser() {
-        const userId = this.user?.[0]?.id;
-        if (!userId) return;
-        this.dialogService.add(ConfirmationDialog, {
-            title: "Delete User",
-            body: "This action will permanently delete the user. Are you sure you want to continue?",
-            confirmLabel: "Confirm",
-            cancelLabel: "Cancel",
-            confirmClass: "btn-danger",
-            confirm: async () => {
-                try {
-                    const result = await this.orm.call("res.users", "unlink", [[userId]]);
-                    if (result) {
-                        this.notification.add("User deleted successfully", { type: "success" });
-                        window.location.href = "/odoo/user_permission/";
-                    } else {
-                        this.notification.add("Failed to delete user", { type: "danger" });
-                    }
-                } catch (error) {
-                    console.error(error);
-                    this.notification.add("Error deleting user", { type: "danger" });
-                }
-            },
-            cancel: () => {},
-        });
-    }
-
-    async openPreferences() {
-        try {
-            const userId = this.user?.[0]?.id;
-            await this.action.doAction({
-                type: "ir.actions.act_window",
-                res_model: "res.users",
-                res_id: userId,
-                views: [[false, "form"]],
-                target: "new",
-                context: { form_view_ref: "base.view_users_form_simple_modif" },
-            });
-        } catch (error) {
-            console.error("Error opening preferences:", error);
-            this.notification.add("Failed to open preferences.", { type: "danger" });
-        }
-    }
-
-    async changePassword() {
-        const userId = this.user?.[0]?.id;
-        if (!userId) return;
-        try {
-            this.action.doAction({
-                type: "ir.actions.act_window",
-                name: "Change Password",
-                res_model: "change.password.wizard",
-                views: [[false, "form"]],
-                target: "new",
-                context: { active_model: "res.users", active_ids: [userId] },
-            });
-        } catch (error) {
-            console.error(error);
-            this.notification.add("Failed to open change password wizard", { type: "danger" });
-        }
-    }
-
-    async disable2FA() {
-        const userId = this.user?.[0]?.id;
-        if (!userId) return;
-        this.dialogService.add(ConfirmationDialog, {
-            title: "Disable Two-Factor Authentication",
-            body: "Are you sure you want to disable 2FA for this user?",
-            confirmLabel: "Disable",
-            cancelLabel: "Cancel",
-            confirmClass: "btn-danger",
-            confirm: async () => {
-                try {
-                    const result = await this.orm.call("res.users", "action_totp_disable", [[userId]]);
-                    if (result !== false) {
-                        this.notification.add("Two-factor authentication disabled", { type: "success" });
-                    } else {
-                        this.notification.add("Failed to disable 2FA", { type: "danger" });
-                    }
-                } catch (error) {
-                    console.error(error);
-                    this.notification.add("Error disabling 2FA", { type: "danger" });
-                }
-            },
-        });
-    }
-
-    async resetPassword() {
-        const userId = this.user?.[0]?.id;
-        if (!userId) return;
-        try {
-            await this.orm.call("res.users", "action_reset_password", [[userId]]);
-            this.notification.add("Password reset instructions sent successfully", { type: "success" });
-        } catch (error) {
-            console.error(error);
-            const msg = error?.data?.message || error?.message || "Failed to send password reset instructions";
-            this.notification.add(msg, { type: "danger" });
-        }
-    }
-
-    async privacyLookup() {
-        const userId = this.user?.[0]?.id;
-        if (!userId) return;
-        try {
-            const result = await this.orm.read("res.users", [userId], ["partner_id"]);
-            const partnerId = result?.[0]?.partner_id?.[0];
-            if (!partnerId) {
-                this.notification.add("No linked partner found for this user", { type: "warning" });
-                return;
-            }
-            const action = await this.orm.call("res.partner", "action_privacy_lookup", [[partnerId]]);
-            await this.action.doAction(action);
-        } catch (error) {
-            console.error(error);
-            this.notification.add("Failed to open Privacy Lookup", { type: "danger" });
-        }
     }
 
     async request_permissions() {
@@ -369,7 +209,7 @@ export class RBACUserPermissions extends Component {
         this.data.all_groups_count = Object.values(this.data?.all_categories || {})
             .reduce((total, main) => total + Object.values(main)
                 .reduce((sub, item) => sub + (item.groups?.length || 1), 0), 0);
-        this.render();
+        render(this);
     }
 
     //

@@ -1,17 +1,18 @@
 /* @odoo-module */
 
-import {Component, onWillStart, useState} from "@odoo/owl";
+import {Component, onWillStart, proxy, useProps} from "@odoo/owl";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
 
 export class RBACSettings extends Component {
     static template = "rbac.Settings";
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
-        this.state = useState({
+        this.state = proxy({
             loading: true,
             saving: false,
             values: {

@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template">
     <t t-name="rbac.PermissionsDialog">
-        <Dialog size="'md'" title="props.title">
-            <div class="rbac_dialog permissions_dialog" t-if="!state.loading">
+        <Dialog size="'md'" title="this.props.title" contentClass="'rbac_dialog_buttons'">
+            <div class="rbac_dialog permissions_dialog" t-if="!this.state.loading">
                 <div class="request-section">
                     <h2>📝 Request Additional Permission</h2>
                     <div class="alert warning">
                         ⚠️ <strong>Permission Manager Notice:</strong>
                         Requests for permissions outside assigned roles require Super Admin approval.
                     </div>
-                    <form class="request-form" t-on-submit.prevent="submitRecord">
+                    <form class="request-form" t-on-submit.prevent="this.submitRecord">
                         <div class="form-group">
                             <label>Request Type</label>
-                            <select t-model="state.type">
+                            <select t-model.proxy="this.state.type">
                                 <option value="grant">Extra Permission (Grant)</option>
                                 <option value="deny">Exclusion (Deny)</option>
                             </select>
@@ -23,23 +23,23 @@
                                 <span class="search-icon">🔍</span>
                                 <input type="text"
                                        placeholder="Search for permissions..."
-                                       t-model="state.search"
-                                       t-on-input="searchPermissions"/>
-                                <div t-if="state.filtered.length" class="permission-suggestions">
-                                    <t t-foreach="state.filtered" t-as="p" t-key="p.id">
+                                       t-model.proxy="this.state.search"
+                                       t-on-input="this.searchPermissions"/>
+                                <div t-if="this.state.filtered.length" class="permission-suggestions">
+                                    <t t-foreach="this.state.filtered" t-as="p" t-key="p.id">
                                         <div class="suggestion-item" t-on-click="() => this.selectPermission(p)">
-                                            <t t-esc="p.name"/>
+                                            <t t-out="p.name"/>
                                         </div>
                                     </t>
                                 </div>
-                                <div t-if="!state.filtered.length and state.search" class="no-results">
+                                <div t-if="!this.state.filtered.length and this.state.search" class="no-results">
                                     No matches found.
                                 </div>
                             </div>
-                            <t t-if="state.selected">
+                            <t t-if="this.state.selected">
                                 <div class="selected-item">
-                                    <strong t-esc="state.selected.name"/>
-                                    <span class="remove" t-on-click="clearSelection">❌</span>
+                                    <strong t-out="this.state.selected.name"/>
+                                    <span class="remove" t-on-click="this.clearSelection">❌</span>
                                 </div>
                             </t>
                         </div>
@@ -47,29 +47,29 @@
                             <label>Business Justification</label>
                             <textarea rows="3"
                                       placeholder="Please provide a detailed justification for this permission request..."
-                                      t-model="state.description"
+                                      t-model.proxy="this.state.description"
                                       required="required"/>
                         </div>
                     </form>
                 </div>
             </div>
-            <div t-if="state.loading" class="text-center py-3">
+            <div t-if="this.state.loading" class="text-center py-3">
                 <span class="spinner-border text-primary" role="status"/>
                 <span class="ms-2 text-muted">Loading...</span>
             </div>
             <t t-set-slot="footer">
-                <button class="btn btn-primary" t-on-click="submitRecord">
-                    <t t-esc="props.confirmLabel"/>
+                <button class="btn btn-primary" t-on-click="this.submitRecord">
+                    <t t-out="this.props.confirmLabel"/>
                 </button>
-                <button t-if="props.cancel" class="btn btn-secondary" t-on-click="_cancel">
-                    <t t-esc="props.cancelLabel"/>
+                <button t-if="this.props.cancel" class="btn btn-secondary" t-on-click="this._cancel">
+                    <t t-out="this.props.cancelLabel"/>
                 </button>
             </t>
         </Dialog>
     </t>
 
     <t t-name="rbac.RolesDialog">
-        <Dialog size="'lg'" title="props.title">
+        <Dialog size="'lg'" title="this.props.title" contentClass="'rbac_dialog_buttons'">
             <div class="rbac_dialog roles_dialog">
                 <div class="alert info">
                     <span class="alert-icon">ℹ️</span>
@@ -82,34 +82,34 @@
                 </div>
                 <div class="roles-search mb-3">
                     <span class="search-icon">🔍</span>
-                    <input t-model="state.search"
-                           t-on-input="onSearch"
+                    <input t-model.proxy="this.state.search"
+                           t-on-input="this.onSearch"
                            placeholder="Search available roles..."
                            class="form-control"/>
                 </div>
                 <div class="role-filters mb-3">
-                    <button t-attf-class="filter-chip #{state.filter === 'all' ? 'active' : ''}"
+                    <button t-attf-class="filter-chip #{this.state.filter === 'all' ? 'active' : ''}"
                             t-on-click="() => this.onFilterChange('all')">All Roles</button>
-                    <button t-attf-class="filter-chip #{state.filter === 'assigned' ? 'active' : ''}"
+                    <button t-attf-class="filter-chip #{this.state.filter === 'assigned' ? 'active' : ''}"
                             t-on-click="() => this.onFilterChange('assigned')">✓ Assigned</button>
                 </div>
-                <t t-if="state.loading">
+                <t t-if="this.state.loading">
                     <div class="text-center py-3">
                         <span class="spinner-border text-primary" role="status"/>
                         <span class="ms-2 text-muted">Loading roles...</span>
                     </div>
                 </t>
-                <t t-elif="filteredRoles.length">
+                <t t-elif="this.filteredRoles.length">
                     <div class="available-roles-grid">
-                        <t t-foreach="filteredRoles" t-as="role" t-key="role.id">
+                        <t t-foreach="this.filteredRoles" t-as="role" t-key="role.id">
                             <div t-attf-class="available-role-card #{role.assigned ? 'assigned' : ''}">
                                 <div class="role-card-header">
-                                    <div class="role-icon"><t t-esc="role.icon"/></div>
-                                    <h4><t t-esc="role.name"/></h4>
+                                    <div class="role-icon"><t t-out="role.icon"/></div>
+                                    <h4><t t-out="role.name"/></h4>
                                 </div>
-                                <div class="role-card-description"><t t-esc="role.description"/></div>
+                                <div class="role-card-description"><t t-out="role.description"/></div>
                                 <div class="role-permissions-count">
-                                    📋 <t t-esc="role.permissions_count"/> permissions
+                                    📋 <t t-out="role.permissions_count"/> permissions
                                 </div>
                                 <div class="role-card-footer">
                                     <t t-if="role.assigned">
@@ -133,9 +133,9 @@
                 </t>
             </div>
             <t t-set-slot="footer">
-                <button t-if="props.cancel" class="btn btn-secondary"
-                        t-on-click="_cancel"
-                        t-esc="props.cancelLabel"/>
+                <button t-if="this.props.cancel" class="btn btn-secondary"
+                        t-on-click="this._cancel"
+                        t-out="this.props.cancelLabel"/>
             </t>
         </Dialog>
     </t>

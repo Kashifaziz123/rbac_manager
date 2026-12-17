@@ -1,6 +1,6 @@
 /* @odoo-module */
 
-import {Component, onMounted, onWillStart, onWillUnmount, useRef, useState} from "@odoo/owl";
+import {Component, onMounted, onWillStart, onWillUnmount, proxy, signal, useProps} from "@odoo/owl";
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
 import {download} from "@web/core/network/download";
 import {useService} from "@web/core/utils/hooks";
@@ -23,22 +23,23 @@ function pickColor(seed) {
 
 export class RBACUsersDirectory extends Component {
     static template = "rbac.UsersDirectory";
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
         this.dialog = useService("dialog");
-        this.userRef = useRef("requestUser");
-        this.groupRef = useRef("requestGroup");
-        this.categoryRef = useRef("requestCategory");
-        this.durationRef = useRef("requestDuration");
-        this.durationValueRef = useRef("requestDurationValue");
-        this.durationUnitRef = useRef("requestDurationUnit");
-        this.reasonRef = useRef("requestReason");
-        this.cloneUserRef = useRef("cloneUser");
+        this.userRef = signal.ref();
+        this.groupRef = signal.ref();
+        this.categoryRef = signal.ref();
+        this.durationRef = signal.ref();
+        this.durationValueRef = signal.ref();
+        this.durationUnitRef = signal.ref();
+        this.reasonRef = signal.ref();
+        this.cloneUserRef = signal.ref();
 
-        this.state = useState({
+        this.state = proxy({
             loading: true,
             saving: false,
             users: [],
@@ -73,7 +74,6 @@ export class RBACUsersDirectory extends Component {
             roleSearch: "",
             roleFilter: "all",
             panelRoleSearch: "",
-            panelRolePickerOpen: false,
             permissionModalOpen: false,
             selectedExtraIds: [],
             selectedExcludedIds: [],
@@ -96,9 +96,6 @@ export class RBACUsersDirectory extends Component {
                 if (this.state.listActionOpen && !ev.target.closest(".ud_list_actions_wrap")) {
                     this.state.listActionOpen = false;
                 }
-                if (this.state.panelRolePickerOpen && !ev.target.closest(".ud_role_editor")) {
-                    this.state.panelRolePickerOpen = false;
-                }
             };
             this._onDocumentKeydown = (ev) => {
                 if (ev.key === "Escape" && this.state.actionOpen) {
@@ -106,9 +103,6 @@ export class RBACUsersDirectory extends Component {
                 }
                 if (ev.key === "Escape" && this.state.listActionOpen) {
                     this.state.listActionOpen = false;
-                }
-                if (ev.key === "Escape" && this.state.panelRolePickerOpen) {
-                    this.state.panelRolePickerOpen = false;
                 }
             };
             document.addEventListener("click", this._onDocumentClick);
@@ -219,14 +213,13 @@ export class RBACUsersDirectory extends Component {
         });
     }
 
-    get panelAvailableRoles() {
-        const assignedIds = new Set((this.state.activeUser?.roles || []).map((role) => role.id));
+    get panelRoles() {
         const query = this.state.panelRoleSearch.trim().toLowerCase();
-        return (this.state.roles || []).filter((role) => {
-            if (assignedIds.has(role.id)) return false;
-            const text = `${role.name || ""}`.toLowerCase();
-            return !query || text.includes(query);
-        }).slice(0, 12);
+        return this.state.roles.filter((role) => !query || (role.name || "").toLowerCase().includes(query));
+    }
+
+    isPanelRoleAssigned(roleId) {
+        return (this.state.activeUser?.roles || []).some((role) => role.id === roleId);
     }
 
     get roleSummary() {
@@ -474,6 +467,19 @@ export class RBACUsersDirectory extends Component {
         this.state.listActionOpen = !this.state.listActionOpen;
     }
 
+    /** Full page of the user: roles, every permission, bulk actions and change log. */
+    async openManageAccess(user) {
+        const action = await this.orm.call("res.users", "client_action_view_super_admin", [[user.id]]);
+        await this.action.doAction({...action, context: {active_id: user.id}});
+    }
+
+    onRowKeydown(ev, user) {
+        if (ev.target === ev.currentTarget && ["Enter", " "].includes(ev.key)) {
+            ev.preventDefault();
+            this.openPanel(user);
+        }
+    }
+
     openPanel(user) {
         this.state.activeUser = user;
         this.state.panelOpen = true;
@@ -481,7 +487,6 @@ export class RBACUsersDirectory extends Component {
         this.state.actionOpen = false;
         this.state.listActionOpen = false;
         this.state.panelRoleSearch = "";
-        this.state.panelRolePickerOpen = false;
         this.resetActivity();
         this.loadUserActivity(false);
     }
@@ -489,41 +494,29 @@ export class RBACUsersDirectory extends Component {
     closePanel() {
         this.state.panelOpen = false;
         this.state.actionOpen = false;
-        this.state.panelRolePickerOpen = false;
     }
 
-    openPanelRolePicker() {
-        this.state.panelRolePickerOpen = true;
+    openRolesDirectory() {
+        this.action.doAction("rbac_manager.act_client_rbac_roles_directory");
     }
 
     onPanelRoleSearch(ev) {
         this.state.panelRoleSearch = ev.target.value || "";
-        this.state.panelRolePickerOpen = true;
     }
 
-    async assignPanelRole(roleId) {
+    async togglePanelRole(roleId, ev) {
         const user = this.state.activeUser;
-        if (!user || !roleId || this.state.saving) return;
+        if (!user || this.state.saving) return;
+        const assign = ev.target.checked;
         this.state.saving = true;
         try {
-            await this.orm.call("res.users", "assign_role", [user.id], {role_id: roleId});
-            this.state.panelRoleSearch = "";
-            this.state.panelRolePickerOpen = false;
+            await this.orm.call("res.users", assign ? "assign_role" : "remove_role", [user.id], {role_id: roleId});
             await this.refreshActiveUser();
-            this.notification.add(_t("Role assigned."), {type: "success"});
-        } finally {
-            this.state.saving = false;
-        }
-    }
-
-    async removePanelRole(roleId) {
-        const user = this.state.activeUser;
-        if (!user || !roleId || this.state.saving) return;
-        this.state.saving = true;
-        try {
-            await this.orm.call("res.users", "remove_role", [user.id], {role_id: roleId});
-            await this.refreshActiveUser();
-            this.notification.add(_t("Role removed."), {type: "success"});
+            this.notification.add(assign ? _t("Role assigned.") : _t("Role removed."), {type: "success"});
+        } catch (error) {
+            // not saved: put the tick back as it was
+            ev.target.checked = !assign;
+            throw error;
         } finally {
             this.state.saving = false;
         }
@@ -562,12 +555,12 @@ export class RBACUsersDirectory extends Component {
     }
 
     async submitRequest() {
-        const userId = this.state.activeUser?.id || Number(this.userRef.el?.value || 0);
-        const groupId = Number(this.groupRef.el?.value || 0);
-        const duration = this.durationRef.el?.value || "permanent";
-        const durationValue = this.durationValueRef.el?.value || "";
-        const durationUnit = this.durationUnitRef.el?.value || "";
-        const reason = this.reasonRef.el?.value || "";
+        const userId = this.state.activeUser?.id || Number(this.userRef()?.value || 0);
+        const groupId = Number(this.groupRef()?.value || 0);
+        const duration = this.durationRef()?.value || "permanent";
+        const durationValue = this.durationValueRef()?.value || "";
+        const durationUnit = this.durationUnitRef()?.value || "";
+        const reason = this.reasonRef()?.value || "";
         const durationLabel = duration === "temporary"
             ? `Temporary: ${durationValue || 1} ${durationUnit || "days"}`
             : "Permanent";
@@ -700,7 +693,7 @@ export class RBACUsersDirectory extends Component {
     }
 
     async clonePermissions() {
-        const cloneUserId = Number(this.cloneUserRef.el?.value || 0);
+        const cloneUserId = Number(this.cloneUserRef()?.value || 0);
         if (!cloneUserId || !this.state.activeUser) return;
         const result = await this.orm.call("rbac.model", "clone_groups_from_user", [], {
             user_id: this.state.activeUser.id,

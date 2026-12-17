@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template">
     <t t-name="rbac.revokeAllPermissions">
-        <Dialog size="'md'" title="props.title" contentClass="'rbac_dialog permissions_dialog'">
-            <header t-if="props.header" class="modal-header">
+        <Dialog size="'md'" title="this.props.title" contentClass="'rbac_dialog permissions_dialog rbac_dialog_buttons'">
+            <header t-if="this.props.header" class="modal-header">
                 <t t-set-slot="header">
                     <div class="warning-icon">⚠️</div>
                     <div class="modal-header-text">
                         <h2>Revoke All Permissions</h2>
                         <p>This action will remove all access for
-                            <t t-esc="props.user_name"/>
+                            <t t-out="this.props.user_name"/>
                         </p>
                     </div>
                 </t>
@@ -26,7 +26,7 @@
 
                 <div class="total-count">
                     <div class="total-count-number">
-                        <t t-esc="this.props.total_granted"/>
+                        <t t-out="this.props.total_granted"/>
                     </div>
                     <div class="total-count-label">Total Permissions to be Revoked</div>
                 </div>
@@ -42,8 +42,8 @@
                             <div class="detail-info">
                                 <div class="detail-name">Assigned Roles</div>
                                 <div class="detail-count">
-                                    <t t-esc="this.props.assigned_roles.length"/>
-                                    roles (<t t-esc="this.props.assigned_roles.map(item => item.name).join(', ');"/>)
+                                    <t t-out="this.props.assigned_roles.length"/>
+                                    roles (<t t-out="this.props.assigned_roles.map(item => item.name).join(', ');"/>)
                                 </div>
                             </div>
                             <div class="detail-remove">✕</div>
@@ -53,7 +53,7 @@
                             <div class="detail-info">
                                 <div class="detail-name">Custom Permissions</div>
                                 <div class="detail-count">
-                                    <t t-esc="this.props.custom_permissions"/>
+                                    <t t-out="this.props.custom_permissions"/>
                                     individually granted permissions
                                 </div>
                             </div>
@@ -64,7 +64,7 @@
 
                 <div class="confirmation-checkbox">
                     <label class="checkbox-wrapper">
-                        <input type="checkbox" t-on-change="accept_toggle"/>
+                        <input type="checkbox" t-on-change="this.accept_toggle"/>
                         <span class="checkbox-label">
                             I understand this will <strong>permanently remove all permissions</strong> (both role-based
                             and custom permissions) and the user will lose all access to the system.
@@ -75,26 +75,26 @@
             <t t-set-slot="footer">
                 <div class="footer-note">This action can be undone by re-assigning permissions</div>
                 <div class="footer-buttons">
-                    <button t-if="props.cancel" class="btn btn-secondary" t-on-click="_cancel"
-                            t-esc="props.cancelLabel"/>
-                    <button class="btn btn-danger" t-on-click="_confirm"
+                    <button t-if="this.props.cancel" class="btn btn-secondary" t-on-click="this._cancel"
+                            t-out="this.props.cancelLabel"/>
+                    <button class="btn btn-danger" t-on-click="this._confirm"
                             t-att-disabled="this.accepted ? '' : 'disabled' ">
                         <span>✕</span>
-                        <span t-esc="props.confirmLabel"/>
+                        <span t-out="this.props.confirmLabel"/>
                     </button>
                 </div>
             </t>
         </Dialog>
     </t>
     <t t-name="rbac.grantAllPermissions">
-        <Dialog size="'md'" title="props.title" contentClass="'rbac_dialog permissions_dialog'">
-            <header t-if="props.header" class="modal-header">
+        <Dialog size="'md'" title="this.props.title" contentClass="'rbac_dialog permissions_dialog rbac_dialog_buttons'">
+            <header t-if="this.props.header" class="modal-header">
                 <t t-set-slot="header">
                     <div class="warning-icon">⚠️</div>
                     <div class="modal-header-text">
                         <h2>Grant All Permissions</h2>
                         <p>This action will assign all access for
-                            <t t-esc="props.user_name"/>
+                            <t t-out="this.props.user_name"/>
                         </p>
                     </div>
                 </t>
@@ -112,14 +112,14 @@
 
                 <div class="total-count">
                     <div class="total-count-number">
-                        <t t-esc="this.props.user_type"/>
+                        <t t-out="this.props.user_type"/>
                     </div>
                     <div class="total-count-label"> All Permissions accessible to it will be Granted</div>
                 </div>
 
                 <div class="confirmation-checkbox">
                     <label class="checkbox-wrapper">
-                        <input type="checkbox" t-on-change="accept_toggle"/>
+                        <input type="checkbox" t-on-change="this.accept_toggle"/>
                         <span class="checkbox-label">
                             I understand this will <strong>permanently grant all permissions</strong>
                             the user will get all access to the system.
@@ -130,12 +130,12 @@
             <t t-set-slot="footer">
                 <div class="footer-note">This action can be undone by removing permissions</div>
                 <div class="footer-buttons">
-                    <button t-if="props.cancel" class="btn btn-secondary" t-on-click="_cancel"
-                            t-esc="props.cancelLabel"/>
-                    <button class="btn btn-danger" t-on-click="_confirm"
+                    <button t-if="this.props.cancel" class="btn btn-secondary" t-on-click="this._cancel"
+                            t-out="this.props.cancelLabel"/>
+                    <button class="btn btn-danger" t-on-click="this._confirm"
                             t-att-disabled="this.accepted ? '' : 'disabled' ">
                         <span>✓</span>
-                        <span t-esc="props.confirmLabel"/>
+                        <span t-out="this.props.confirmLabel"/>
                     </button>
                 </div>
             </t>

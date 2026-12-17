@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, exceptions, _
 from odoo.fields import Many2one
-from odoo.http import GeoIP, request, root
+from odoo.http import request
+from odoo.http.geoip import GeoIP
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
 import json
@@ -32,7 +33,7 @@ class RbacAudit(models.Model):
         try:
             ip_address = request.httprequest.remote_addr
             geoip = GeoIP(ip_address)
-            # Odoo 19: use attribute access instead of deprecated dict API
+            # Use attribute access instead of deprecated dict API
             country = geoip.country_name or 'N/A'
             try:
                 city = geoip.city.name or 'N/A'

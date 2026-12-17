@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template">
+    <t t-name="rbac.UserActionsMenu">
+        <div class="dropdown user-actions">
+            <button class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">
+                ⚙️ Actions
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item has-icon archive" t-on-click="this.archiveUser">Archive</a>
+                </li>
+                <li>
+                    <a class="dropdown-item has-icon duplicate" t-on-click="this.duplicateUser">Duplicate</a>
+                </li>
+                <li>
+                    <a class="dropdown-item has-icon delete text-danger" t-on-click="this.deleteUser">Delete</a>
+                </li>
+                <li>
+                    <hr class="dropdown-divider"/>
+                </li>
+                <li>
+                    <a class="dropdown-item" t-on-click="this.openPreferences">Preferences</a>
+                </li>
+                <li>
+                    <a class="dropdown-item" t-on-click="this.changePassword">Change Password</a>
+                </li>
+                <li>
+                    <a class="dropdown-item" t-on-click="this.disable2FA">Disable two-factor authentication</a>
+                </li>
+                <li>
+                    <a class="dropdown-item" t-on-click="this.resetPassword">Send Password Reset Instructions</a>
+                </li>
+                <li>
+                    <a class="dropdown-item" t-on-click="this.privacyLookup">Privacy Lookup</a>
+                </li>
+            </ul>
+        </div>
+    </t>
+</templates>

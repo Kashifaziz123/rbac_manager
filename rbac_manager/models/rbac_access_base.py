@@ -4,7 +4,6 @@ import copy
 from odoo import api, models
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
-from odoo.tools.safe_eval import safe_eval
 
 
 class Base(models.AbstractModel):
@@ -418,33 +417,14 @@ class Base(models.AbstractModel):
     def _rbac_domain_operation_blocked(self, operation):
         if self.env.su or self.env.context.get('rbac_access_bypass') or not self:
             return False
-        right_key = {'write': 'write_right', 'unlink': 'delete_right'}.get(operation)
-        if not right_key:
+        allowed_domain = self._rbac_access_studio_domain(operation)
+        if allowed_domain.is_true():
             return False
-        restrictions = self.env['rbac.access.rule'].sudo().get_access_restrictions(
-            model_name=self._name,
-            user=self.env.user,
-            company=self.env.company,
-        )
-        domain_rules = restrictions.get('domain_rule') or []
-        if not domain_rules:
-            return False
-
-        allowed_domains = []
-        eval_context = self.env['ir.rule']._rbac_domain_eval_context()
-        for rule in domain_rules:
-            if not rule.get(right_key):
-                continue
-            if not rule.get('apply_domain'):
-                return False
-            try:
-                allowed_domains.append(Domain(safe_eval(rule.get('domain') or '[]', eval_context)))
-            except Exception:
-                allowed_domains.append(Domain.FALSE)
-        if not allowed_domains:
+        if allowed_domain.is_false():
             return True
-        allowed_domain = Domain.OR(allowed_domains) & Domain('id', 'in', self.ids)
-        allowed_count = self.sudo().with_context(active_test=False).search_count(allowed_domain)
+        allowed_count = self.sudo().with_context(active_test=False).search_count(
+            allowed_domain & Domain('id', 'in', self.ids)
+        )
         return allowed_count != len(self)
 
     def _rbac_raise_domain_access_error(self, operation):

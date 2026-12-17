@@ -64,29 +64,6 @@
     box-shadow: 0 8px 18px rgba(31, 122, 184, .18);
 }
 
-.ud_create_btn {
-    height: 42px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 16px;
-    border: 0;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #3a5bd9 0%, #2f7eea 100%);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: .2px;
-    cursor: pointer;
-    white-space: nowrap;
-    box-shadow: 0 8px 18px rgba(58, 91, 217, .22);
-}
-
-.ud_create_btn:hover {
-    background: linear-gradient(135deg, #294cc8 0%, #256fd7 100%);
-    box-shadow: 0 10px 22px rgba(58, 91, 217, .28);
-}
-
 .ud_bulk_btn {
     display: inline-flex;
     align-items: center;
@@ -173,7 +150,7 @@
 .ud_thead,
 .ud_row {
     display: grid;
-    grid-template-columns: 72px minmax(260px, 1.5fr) minmax(230px, 1fr) 110px 110px 110px 170px;
+    grid-template-columns: 72px minmax(260px, 1.5fr) minmax(230px, 1fr) 110px 110px 110px 170px 140px;
     align-items: center;
 }
 
@@ -203,6 +180,7 @@
     cursor: pointer;
 }
 
+.ud_row_actions { text-align: right; }
 .ud_row:last-child { border-bottom: 0; }
 .ud_row:hover { background: #fafbff; }
 
@@ -425,118 +403,57 @@
     gap: 8px;
 }
 
-.ud_role_editor {
-    position: relative;
-    padding-bottom: 12px;
+.ud_role_editor .ud_search {
+    margin-bottom: 10px;
 }
 
-.ud_role_editor:hover,
-.ud_role_editor:focus-within {
-    border-bottom: 1px solid var(--ud-border);
+.ud_role_count {
+    color: var(--ud-text2);
+    font-size: 13px;
+    font-weight: 600;
 }
 
-.ud_panel_roles.editable {
-    align-items: center;
-    gap: 8px;
-    min-height: 34px;
-}
-
-.ud_role_tag.editable {
-    display: inline-flex;
-    align-items: center;
-    gap: 0;
-    min-height: 26px;
-    border-radius: 999px;
-    background: #f3eafd;
-    color: #6d3bdb;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid #eadbff;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.ud_role_tag.editable > span {
-    padding: 4px 10px 4px 12px;
-}
-
-.ud_role_tag.editable small {
-    color: currentColor;
-    font-size: 11px;
-    opacity: .9;
-}
-
-.ud_role_tag.editable button {
-    width: 30px;
-    align-self: stretch;
-    border: 0;
-    border-left: 1px solid #d8c4fa;
-    background: transparent;
-    color: #5b31cf;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-}
-
-.ud_role_tag.editable button:hover {
-    background: rgba(91, 49, 207, .08);
-}
-
-.ud_role_inline_input {
-    min-width: 42px;
-    flex: 1 1 80px;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--ud-text);
-    font: inherit;
-    padding: 4px 0;
-}
-
-.ud_role_picker {
-    position: absolute;
-    z-index: 20;
-    left: 0;
-    right: 0;
-    top: calc(100% + 6px);
-    background: #fff;
-    border: 1px solid var(--ud-border);
-    border-radius: 10px;
-    box-shadow: 0 12px 32px rgba(15, 20, 40, .14);
-    padding: 6px;
-    max-height: 260px;
+.ud_role_checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 140px;
     overflow-y: auto;
 }
 
-.ud_role_picker_item {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    color: var(--ud-text);
-    border-radius: 8px;
-    padding: 10px;
-    display: flex;
+.ud_role_checklist label {
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-    text-align: left;
+    gap: 7px;
+    margin: 0;
+    padding: 4px 10px;
+    border: 1px solid var(--ud-border);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
     cursor: pointer;
 }
 
-.ud_role_picker_item:hover {
+.ud_role_checklist label:hover,
+.ud_role_checklist label.checked {
+    border-color: var(--ud-accent);
     background: var(--ud-accent-soft);
 }
 
-.ud_role_picker_item strong,
-.ud_role_picker_item small {
-    display: block;
+.ud_role_checklist input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    flex: 0 0 auto;
+    accent-color: var(--ud-accent);
 }
 
-.ud_role_picker_item small {
+.ud_role_checklist small {
     color: var(--ud-text2);
-    margin-top: 2px;
+    font-size: 11px;
 }
-
 
 .ud_stats {
     display: grid;
@@ -1386,7 +1303,7 @@
 @media (max-width: 1100px) {
     .ud_thead,
     .ud_row {
-        grid-template-columns: 48px minmax(230px, 1fr) minmax(180px, 1fr) 80px 80px 80px 130px;
+        grid-template-columns: 48px minmax(230px, 1fr) minmax(180px, 1fr) 80px 80px 80px 130px 130px;
     }
 }
 
@@ -1463,7 +1380,7 @@
 
 .ud_thead,
 .ud_row {
-    grid-template-columns: 30px minmax(220px, 2fr) minmax(170px, 1.4fr) 70px 70px 70px minmax(110px, 1fr);
+    grid-template-columns: 30px minmax(220px, 2fr) minmax(170px, 1.4fr) 70px 70px 70px minmax(110px, 1fr) 130px;
     gap: 12px;
     padding: 10px 16px;
 }
@@ -1778,7 +1695,7 @@
     }
     .ud_thead,
     .ud_row {
-        min-width: 780px;
+        min-width: 920px;
     }
     .ud_role_toolbar,
     .ud_perm_tools,

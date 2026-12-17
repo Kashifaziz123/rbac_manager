@@ -1,19 +1,22 @@
 /* @odoo-module */
 
 import {RBACUserSelectionDialog, RBACRoleSelectionDialog} from "@rbac_manager/js/selection_dialog";
-import {Component, markup, onMounted, onWillStart, useEffect, useRef, useState} from "@odoo/owl";
+import {Component, markup, onMounted, onWillStart, proxy, useProps} from "@odoo/owl";
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
 import {download} from "@web/core/network/download";
-import {ensureJQuery} from '@web/core/ensure_jquery';
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
-import {loadCSS} from "@web/core/assets";
 import {RBACGrantAllPermissions, RBACRevokeAllPermissions} from "./warning_permissions_dialog";
+import {RBACUserActionsMenu} from "@rbac_manager/js/user_actions_menu";
+import {$} from "@rbac_manager/js/dom";
+import {render, useLayoutEffect} from "@web/owl2/utils";
 
 
 export class RBACSuperAdmin extends Component {
     static template = "rbac.SuperAdmin";
+    static components = {RBACUserActionsMenu};
+    props = useProps();
 
     setup() {
         super.setup();
@@ -23,13 +26,13 @@ export class RBACSuperAdmin extends Component {
         this.orm = useService("orm");
         this.record_id = this.props?.action?.context?.active_id;
         this.user = [];
-        this.data = useState({});
+        this.data = proxy({});
         this.custom_props = {
             'original_data': {},
-            'changed_data': useState({}),
+            'changed_data': proxy({}),
         }
 
-        useEffect(
+        useLayoutEffect(
             () => {
                 this.enabled_inputs_length();
             },
@@ -41,13 +44,16 @@ export class RBACSuperAdmin extends Component {
 
         onWillStart(async () => {
             await this.fetch_data();
-            await ensureJQuery();
         });
 
         onMounted(() => {
             this.enabled_inputs_length();
             this.loadAuditLogs();
         });
+    }
+
+    backToUsers() {
+        return this.action.doAction('rbac_manager.act_client_rbac_users_directory', {clearBreadcrumbs: true});
     }
 
     enabled_inputs_length() {
@@ -423,7 +429,7 @@ export class RBACSuperAdmin extends Component {
             this.data.all_categories = out;
         }
         this.total_counts();
-        this.render();
+        render(this);
     }
 
     //
@@ -452,7 +458,7 @@ export class RBACSuperAdmin extends Component {
         var risk_filter = $('.permissions-filters');
         risk_filter.find('.filter-tab').removeClass('active');
         risk_filter.find('.filter-tab.all').addClass('active');
-        this.render();
+        render(this);
         // Refresh audit log after every user action (jQuery + DOM are ready here)
         this._auditTotalCount = 0;
         this._auditLoaded = 0;
@@ -470,7 +476,7 @@ export class RBACSuperAdmin extends Component {
         if (this.user[0]?.name === undefined) {
             var message = _t("It seems the records with IDs %s cannot be found. They might have been deleted.", this.record_id)
             this.notification.add(message, {sticky: true, type: "danger"});
-            this.action.doAction('rbac_manager.act_window_res_users_list_super_admin', {clearBreadcrumbs: true});
+            this.backToUsers();
         }
 
         this.data.json_group_sources = this.data.group_sources;

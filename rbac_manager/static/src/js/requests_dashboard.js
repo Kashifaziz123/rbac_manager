@@ -1,6 +1,6 @@
 /* @odoo-module */
 
-import {Component, onWillStart, useRef, useState} from "@odoo/owl";
+import {Component, onWillStart, proxy, signal, useProps} from "@odoo/owl";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
@@ -21,19 +21,20 @@ function avatarColor(seed) {
 
 export class RBACRequestsDashboard extends Component {
     static template = "rbac.RequestsDashboard";
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
-        this.userRef = useRef("requestUser");
-        this.categoryRef = useRef("requestCategory");
-        this.groupRef = useRef("requestGroup");
-        this.durationRef = useRef("requestDuration");
-        this.durationValueRef = useRef("requestDurationValue");
-        this.durationUnitRef = useRef("requestDurationUnit");
-        this.descRef = useRef("requestReason");
+        this.userRef = signal.ref();
+        this.categoryRef = signal.ref();
+        this.groupRef = signal.ref();
+        this.durationRef = signal.ref();
+        this.durationValueRef = signal.ref();
+        this.durationUnitRef = signal.ref();
+        this.descRef = signal.ref();
 
-        this.state = useState({
+        this.state = proxy({
             loading: true,
             saving: false,
             tab: "pending",
@@ -144,19 +145,19 @@ export class RBACRequestsDashboard extends Component {
     }
 
     async submitRequest() {
-        const userId = Number(this.userRef.el?.value || 0);
-        const groupId = Number(this.groupRef.el?.value || 0);
-        const category = this.categoryRef.el?.value || "";
-        const reason = (this.descRef.el?.value || "").trim();
+        const userId = Number(this.userRef()?.value || 0);
+        const groupId = Number(this.groupRef()?.value || 0);
+        const category = this.categoryRef()?.value || "";
+        const reason = (this.descRef()?.value || "").trim();
 
-        if (!userId) { this.markInvalid(this.userRef.el); return; }
-        if (!category) { this.markInvalid(this.categoryRef.el); return; }
-        if (!groupId) { this.markInvalid(this.groupRef.el); return; }
-        if (!reason) { this.markInvalid(this.descRef.el); return; }
+        if (!userId) { this.markInvalid(this.userRef()); return; }
+        if (!category) { this.markInvalid(this.categoryRef()); return; }
+        if (!groupId) { this.markInvalid(this.groupRef()); return; }
+        if (!reason) { this.markInvalid(this.descRef()); return; }
 
-        const duration = this.durationRef.el?.value || "permanent";
-        const durationValue = this.durationValueRef.el?.value || "";
-        const durationUnit = this.durationUnitRef.el?.value || "";
+        const duration = this.durationRef()?.value || "permanent";
+        const durationValue = this.durationValueRef()?.value || "";
+        const durationUnit = this.durationUnitRef()?.value || "";
         const durationLabel = duration === "temporary"
             ? `Temporary: ${durationValue || 1} ${durationUnit || "days"}`
             : "Permanent";

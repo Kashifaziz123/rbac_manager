@@ -10,7 +10,7 @@
                         User Roles
                     </a>
                     <span class="rp_breadcrumb_sep">/</span>
-                    <span class="rp_breadcrumb_current"><t t-esc="this.roleState.name || this.user[0]?.name"/></span>
+                    <span class="rp_breadcrumb_current"><t t-out="this.roleState.name || this.user[0]?.name"/></span>
                 </div>
                 <div class="rp_header_row">
                     <div class="rp_title_wrap">
@@ -23,23 +23,23 @@
                         </t>
                         <t t-else="">
                             <h2 class="rp_role_name_static">
-                                <t t-esc="this.roleState.name || this.user[0]?.name"/>
+                                <t t-out="this.roleState.name || this.user[0]?.name"/>
                             </h2>
                         </t>
                         <p class="rp_subtitle">Configure permissions and access rights for this role template</p>
                     </div>
                     <div class="rp_header_actions">
                         <t t-if="this.isNewRole.value">
-                            <button class="rp_btn rp_btn_secondary" t-on-click="discardNewRole">
+                            <button class="rp_btn rp_btn_secondary" t-on-click="this.discardNewRole">
                                 Discard
                             </button>
-                            <button class="rp_btn rp_btn_primary" t-on-click="saveNewRole">
+                            <button class="rp_btn rp_btn_primary" t-on-click="this.saveNewRole">
                                 Save
                             </button>
                         </t>
                         <t t-else="">
-                            <button class="rp_btn rp_btn_primary" t-on-click="newRole">
-                                + New Role
+                            <button class="rp_btn rp_btn_primary" t-on-click="this.newRole">
+                                <i class="oi" data-icon="add"/><span>New Role</span>
                             </button>
                         </t>
                     </div>
@@ -52,7 +52,7 @@
                     <i class="fa fa-search rp_search_icon"/>
                     <input type="text" class="rp_search_input"
                            placeholder="Search permissions by name, code, or description..."
-                           t-ref="searchInput" t-on-keyup="apply_search"/>
+                           t-ref="this.searchInput" t-on-keyup="this.apply_search"/>
                 </div>
                 <div class="rp_risk_filters">
                     <span class="rp_filter_label">Risk:</span>
@@ -82,12 +82,12 @@
                                  t-on-click="(ev) => this.toggle_category_section(ev.target)">
                                 <div class="rp_cat_info">
                                     <div class="category-icon academics rp_cat_icon">
-                                        <t t-esc="this.getInitials(category)"/>
+                                        <t t-out="this.getInitials(category)"/>
                                     </div>
                                     <div>
-                                        <div class="rp_cat_name"><t t-esc="category"/></div>
+                                        <div class="rp_cat_name"><t t-out="category"/></div>
                                         <div class="rp_cat_meta">
-                                            <span class="enabled_count">0</span>&#160;/&#160;<t t-esc="Object.keys(this.categories[category]).length"/> enabled
+                                            <span class="enabled_count">0</span>&#160;/&#160;<t t-out="Object.keys(this.categories[category]).length"/> enabled
                                         </div>
                                     </div>
                                 </div>
@@ -112,12 +112,12 @@
                                     <div class="permission-item rp_permission_row">
                                         <div class="rp_perm_info">
                                             <span class="rp_perm_name">
-                                                <t t-esc="this.categories[category][field]['group']['name']"/>
+                                                <t t-out="this.categories[category][field]['group']['name']"/>
                                             </span>
                                         </div>
                                         <div>
                                             <span t-att-class="'rp_risk_pill rp_risk_' + this.categories[category][field]['group']['risk_level']">
-                                                <t t-esc="this.categories[category][field]['group']['risk_level']"/>
+                                                <t t-out="this.categories[category][field]['group']['risk_level']"/>
                                             </span>
                                         </div>
                                         <div class="rp_toggle_wrap">
@@ -135,11 +135,11 @@
                                     <t t-foreach="this.categories[category][field]['groups']" t-as="group" t-key="group.id">
                                         <div class="permission-item rp_permission_row">
                                             <div class="rp_perm_info">
-                                                <span class="rp_perm_name"><t t-esc="group.name"/></span>
+                                                <span class="rp_perm_name"><t t-out="group.name"/></span>
                                             </div>
                                             <div>
                                                 <span t-att-class="'rp_risk_pill rp_risk_' + group.risk_level">
-                                                    <t t-esc="group.risk_level"/>
+                                                    <t t-out="group.risk_level"/>
                                                 </span>
                                             </div>
                                             <div class="rp_toggle_wrap">
@@ -166,24 +166,24 @@
             <div class="rp_footer">
                 <div class="rp_pagination">
                     <span class="rp_page_info">
-                        Showing <t t-esc="this.paginationStart"/>–<t t-esc="this.paginationEnd"/> of <t t-esc="this.pageInfo.total"/> permissions
+                        Showing <t t-out="this.paginationStart"/>–<t t-out="this.paginationEnd"/> of <t t-out="this.pageInfo.total"/> permissions
                     </span>
                     <button class="page-btn"
                             t-att-disabled="this.filterState.currentPage &lt;= 1 ? 'disabled' : undefined"
-                            t-on-click="prevPage">← Prev</button>
+                            t-on-click="this.prevPage">← Prev</button>
                     <t t-foreach="this.getPageNumbers()" t-as="page" t-key="page">
                         <button t-att-class="'page-btn' + (page === this.filterState.currentPage ? ' active' : '')"
                                 t-on-click="() => this.goToPage(page)">
-                            <t t-esc="page"/>
+                            <t t-out="page"/>
                         </button>
                     </t>
                     <button class="page-btn"
                             t-att-disabled="this.filterState.currentPage >= this.pageInfo.totalPages ? 'disabled' : undefined"
-                            t-on-click="nextPage">Next →</button>
+                            t-on-click="this.nextPage">Next →</button>
                 </div>
                 <div class="rp_footer_btns">
-                    <button class="rp_btn rp_btn_secondary" t-on-click="discardRecord">Discard Changes</button>
-                    <button class="rp_btn rp_btn_primary" t-on-click="writeRecord">
+                    <button class="rp_btn rp_btn_secondary" t-on-click="this.discardRecord">Discard Changes</button>
+                    <button class="rp_btn rp_btn_primary" t-on-click="this.writeRecord">
                         Save Role
                     </button>
                 </div>

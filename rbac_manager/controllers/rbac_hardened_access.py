@@ -1,10 +1,6 @@
 from odoo.addons.web.controllers.action import Action
 from odoo.addons.web.controllers.dataset import DataSet
 from odoo.http import request, route
-from odoo.service.model import call_kw
-from odoo.service.server import thread_local
-
-from odoo.addons.web.controllers.utils import clean_action
 
 
 class RbacDataSet(DataSet):
@@ -14,27 +10,20 @@ class RbacDataSet(DataSet):
         if access_rule.is_button_method_blocked(model, method):
             access_rule.raise_button_blocked(model, method)
 
-    @route(['/web/dataset/call_kw', '/web/dataset/call_kw/<path:path>'], type='jsonrpc', auth="user", readonly=DataSet._call_kw_readonly)
+    @route()
     def call_kw(self, model, method, args, kwargs, path=None):
         self._rbac_check_button_method(model, method)
-        if path != f'{model}.{method}':
-            thread_local.rpc_model_method = f'{model}.{method}'
-        return call_kw(request.env[model], method, args, kwargs)
+        return super().call_kw(model, method, args, kwargs, path=path)
 
-    @route(['/web/dataset/call_button', '/web/dataset/call_button/<path:path>'], type='jsonrpc', auth="user", readonly=DataSet._call_kw_readonly)
+    @route()
     def call_button(self, model, method, args, kwargs, path=None):
         self._rbac_check_button_method(model, method)
-        if path != f'{model}.{method}':
-            thread_local.rpc_model_method = f'{model}.{method}'
-        action = call_kw(request.env[model], method, args, kwargs)
-        if isinstance(action, dict) and action.get('type') != '':
-            return clean_action(action, env=request.env)
-        return False
+        return super().call_button(model, method, args, kwargs, path=path)
 
 
 class RbacAction(Action):
 
-    @route('/web/action/load', type='jsonrpc', auth='user', readonly=True)
+    @route()
     def load(self, action_id, context=None):
         resolved_id = self._rbac_resolve_action_id(action_id)
         if resolved_id and request.env['rbac.access.rule'].is_action_blocked(resolved_id):

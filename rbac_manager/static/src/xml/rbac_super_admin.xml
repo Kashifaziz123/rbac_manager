@@ -5,16 +5,16 @@
             <div class="header">
                 <div class="user-info">
                     <div class="user-avatar">
-                        <t t-esc="this.getInitials(this.user[0]?.name)"/>
+                        <t t-out="this.getInitials(this.user[0]?.name)"/>
                     </div>
                     <div class="user-details">
-                        <h1>Manage Permissions:
-                            <t t-esc="this.user[0]?.name"/>
+                        <h1>Manage Access:
+                            <t t-out="this.user[0]?.name"/>
                         </h1>
                         <p>
-                            <t t-esc="this.user[0]?.email"/>
+                            <t t-out="this.user[0]?.email"/>
                             • Employee ID:
-                            <t t-esc="this.data?.employee?.barcode || 'N/A'"/>
+                            <t t-out="this.data?.employee?.barcode || 'N/A'"/>
                         </p>
                     </div>
                     <div class="access-level">
@@ -22,7 +22,10 @@
                     </div>
                 </div>
                 <div class="header-actions">
-                    <a href="/odoo/super_admin" class="btn btn-secondary">← Back to Details</a>
+                    <RBACUserActionsMenu t-if="this.user?.[0]" userId="this.user[0].id"
+                                         listAction="'rbac_manager.act_client_rbac_users_directory'"
+                                         openMethod="'client_action_view_super_admin'"/>
+                    <button type="button" class="btn btn-secondary" t-on-click="this.backToUsers">← Back to Users</button>
                     <!--                    <button class="btn btn-primary" t-on-click="writeRecord">💾 Save Changes</button>-->
                 </div>
             </div>
@@ -39,19 +42,19 @@
                 </div>
 
                 <div class="quick-actions">
-                    <div class="quick-action" t-on-click="grant_all_permissions">
+                    <div class="quick-action" t-on-click="this.grant_all_permissions">
                         ✅ Grant All Permissions
                     </div>
-                    <div class="quick-action" t-on-click="revoke_all_permissions">
+                    <div class="quick-action" t-on-click="this.revoke_all_permissions">
                         ❌ Revoke All Permissions
                     </div>
-                    <div class="quick-action" t-on-click="clone_from_another_user">
+                    <div class="quick-action" t-on-click="this.clone_from_another_user">
                         👤 Clone from Another User
                     </div>
-                    <div class="quick-action" t-on-click="multi_apply_roles">
+                    <div class="quick-action" t-on-click="this.multi_apply_roles">
                         📦 Bulk Role Assignment
                     </div>
-                    <div class="quick-action" t-on-click="export_permissions">
+                    <div class="quick-action" t-on-click="this.export_permissions">
                         📤 Export Permissions
                     </div>
                 </div>
@@ -65,11 +68,11 @@
                         <div class="role-item">
                             <div class="role-info">
                                 <div class="role-icon teacher">
-                                    <t t-esc="role?.name[0]"/>
+                                    <t t-out="role?.name[0]"/>
                                 </div>
                                 <div class="role-details">
                                     <h4>
-                                        <t t-esc="role?.name"/>
+                                        <t t-out="role?.name"/>
                                     </h4>
                                     <p>?? permissions • Assigned ?? months ago</p>
                                 </div>
@@ -94,16 +97,16 @@
                             <div class="role-item available">
                                 <div class="role-info">
                                     <div class="role-icon librarian">
-                                        <t t-esc="role?.name[0]"/>
+                                        <t t-out="role?.name[0]"/>
                                     </div>
                                     <div class="role-details">
                                         <h4>
-                                            <t t-esc="role.name"/>
+                                            <t t-out="role.name"/>
                                         </h4>
                                         <p>
-                                            <t t-esc="role.permissions_count"/>
+                                            <t t-out="role.permissions_count"/>
                                             permissions •
-                                            <t t-esc="role.description"/>
+                                            <t t-out="role.description"/>
                                         </p>
                                     </div>
                                 </div>
@@ -127,19 +130,19 @@
                     <h2>🔐 Direct Permission Management</h2>
                     <div class="permissions-filters">
                         <div class="filter-tab active all" t-on-click="(ev) => this.toggle_filters(ev.target)">
-                            All (<t t-esc="this.data?.all_groups_count"/>)
+                            All (<t t-out="this.data?.all_groups_count"/>)
                         </div>
                         <div class="filter-tab granted" t-on-click="(ev) => this.toggle_filters(ev.target)">
-                            Granted (<t t-esc="this.data?.is_granted"/>)
+                            Granted (<t t-out="this.data?.is_granted"/>)
                         </div>
                         <div class="filter-tab denied" t-on-click="(ev) => this.toggle_filters(ev.target)">
-                            Denied (<t t-esc="this.data?.is_denied"/>)
+                            Denied (<t t-out="this.data?.is_denied"/>)
                         </div>
                         <div class="filter-tab high_risk" t-on-click="(ev) => this.toggle_filters(ev.target)">
-                            High Risk (<t t-esc="this.data?.is_high_risk"/>)
+                            High Risk (<t t-out="this.data?.is_high_risk"/>)
                         </div>
                         <div class="filter-tab overrides" t-on-click="(ev) => this.toggle_filters(ev.target)">
-                            Overrides (<t t-esc="this.data?.is_overrides"/>)
+                            Overrides (<t t-out="this.data?.is_overrides"/>)
                         </div>
                     </div>
                 </div>
@@ -151,15 +154,15 @@
                             <div class="category-header" t-on-click="(ev) => this.toggle_category_section(ev.target)">
                                 <div class="category-info">
                                     <div class="category-icon academics">
-                                        <t t-esc="this.getInitials(category)"/>
+                                        <t t-out="this.getInitials(category)"/>
                                     </div>
                                     <div class="category-title">
-                                        <t t-esc="category"/>
+                                        <t t-out="category"/>
                                     </div>
                                 </div>
                                 <div class="category-stats">
                                     <span>
-                                        <t t-esc="Object.keys(categories[category]).length"/>
+                                        <t t-out="Object.keys(categories[category]).length"/>
                                         permissions
                                     </span>
                                     <span>
@@ -236,14 +239,14 @@
         <div class="permission-item">
             <div class="permission-details">
                 <h5>
-                    <t t-esc="permission_type.name"/>
+                    <t t-out="permission_type.name"/>
                 </h5>
                 <div class="permission-code"></div>
                 <!--                                                <div class="override-indicator">EXCLUSION OVERRIDE</div>-->
             </div>
             <div>
                 <div t-att-class="'risk-badge ' +  permission_type.risk_level ">
-                    <t t-esc="permission_type.risk_level"/>
+                    <t t-out="permission_type.risk_level"/>
                 </div>
                 <div>
                     <t t-if="this.data?.group_sources[permission_type.id]">
@@ -252,7 +255,7 @@
                             <t t-if="tag.startsWith('role')">
                                 <div t-att-class=" 'risk-badge role' ">
                                     Role:
-                                    <t t-esc="this.data?.roles[tag.substring(5)]"/>
+                                    <t t-out="this.data?.roles[tag.substring(5)]"/>
                                 </div>
                             </t>
                         </t>
@@ -333,7 +336,7 @@
                             t-on-click="(ev) => this.assign_exclude(permission_type)">+ Exclude
                     </button>
                 </t>
-                <t t-if="!is_base">
+                <t t-if="!this.is_base">
 
                 </t>
             </div>

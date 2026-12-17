@@ -1,17 +1,18 @@
 /* @odoo-module */
 
-import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
+import {ConfirmationDialog, confirmationDialogProps} from "@web/core/confirmation_dialog/confirmation_dialog";
 import {useService} from "@web/core/utils/hooks";
-import {useState, onWillStart} from "@odoo/owl";
+import {onWillStart, proxy, t, useProps} from "@odoo/owl";
 import {_t} from "@web/core/l10n/translation";
+import {render} from "@web/owl2/utils";
 
 export class RBACPermissionsDialog extends ConfirmationDialog {
     static template = "rbac.PermissionsDialog";
-    static props = {
-        ...ConfirmationDialog.props,
-        resId: {type: Number, optional: true},
-        parentComponent: {type: Object, optional: true},
-    };
+    props = useProps({
+        ...confirmationDialogProps,
+        resId: t.number().optional(),
+        parentComponent: t.any().optional(),
+    });
 
     setup() {
         super.setup();
@@ -22,7 +23,7 @@ export class RBACPermissionsDialog extends ConfirmationDialog {
         this.record_id = this.props?.resId;
         this.parentComponent = this.props?.parentComponent;
 
-        this.state = useState({
+        this.state = proxy({
             loading: true,
             type: "grant",
             search: "",
@@ -94,7 +95,9 @@ export class RBACPermissionsDialog extends ConfirmationDialog {
             this.notification.add(record.message, {type});
             this._cancel();
             await this.parentComponent?.fetch_data?.();
-            this.parentComponent?.render?.();
+            if (this.parentComponent) {
+                render(this.parentComponent);
+            }
         } catch (err) {
             console.error("Submit error:", err);
             this.notification.add("Error submitting permission request.", {type: "danger"});
@@ -104,11 +107,11 @@ export class RBACPermissionsDialog extends ConfirmationDialog {
 
 export class RBACRolesDialog extends ConfirmationDialog {
     static template = "rbac.RolesDialog";
-    static props = {
-        ...ConfirmationDialog.props,
-        resId: {type: Number, optional: true},
-        parentComponent: {type: Object, optional: true},
-    };
+    props = useProps({
+        ...confirmationDialogProps,
+        resId: t.number().optional(),
+        parentComponent: t.any().optional(),
+    });
 
     setup() {
         super.setup();
@@ -119,7 +122,7 @@ export class RBACRolesDialog extends ConfirmationDialog {
         this.record_id = this.props?.resId;
         this.parentComponent = this.props?.parentComponent;
 
-        this.state = useState({
+        this.state = proxy({
             loading: true,
             search: "",
             filter: "all",
@@ -188,7 +191,9 @@ export class RBACRolesDialog extends ConfirmationDialog {
             role.assigned = assign;
             this.notification.add(_t(`✓ Role "${role.name}" ${msg} successfully!`), {type});
             await this.parentComponent?.fetch_data?.();
-            this.parentComponent?.render?.();
+            if (this.parentComponent) {
+                render(this.parentComponent);
+            }
         } catch (err) {
             console.error(err);
             this.notification.add(_t(`Failed to ${msg} role "${role.name}".`), {type: "danger"});

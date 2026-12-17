@@ -48,19 +48,19 @@
                                 <!-- White body -->
                                 <div class="rbac_card_body">
                                     <h3 class="rbac_kanban_card_title">
-                                        <t t-esc="record.name.value"/>
+                                        <t t-out="record.name.value"/>
                                     </h3>
 
                                     <t t-if="record.description.value">
                                         <p class="rbac_kanban_card_description">
-                                            <t t-esc="record.description.value"/>
+                                            <t t-out="record.description.value"/>
                                         </p>
                                     </t>
 
                                     <div class="rbac_card_footer">
                                         <span class="rbac_stat_chip">
                                             <i class="fa fa-lock"/>
-                                            <t t-esc="(record.group_ids.value || []).length"/> permissions
+                                            <t t-out="(record.group_ids.value || []).length"/> permissions
                                         </span>
                                         <button type="object" name="client_action_view_user_role"
                                                 class="rbac_open_btn">
@@ -84,7 +84,7 @@
                     <field name="active" column_invisible="True"/>
                     <field name="is_user_role" column_invisible="True"/>
                     <field name="name"/>
-                    <button name="client_action_view_user_role" type="object" class="p-0" icon="fa-bar-chart pe-1"
+                    <button name="client_action_view_user_role" type="object" class="p-0" icon="bar_chart"
                             string="Form view"/>
                 </list>
             </field>

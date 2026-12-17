@@ -7,7 +7,7 @@
                     <h1>Audit Log</h1>
                     <p>Complete history of all permission changes.</p>
                 </div>
-                <button class="ra_btn" t-on-click="exportCSV">Export CSV</button>
+                <button class="ra_btn" t-on-click="this.exportCSV">Export CSV</button>
             </div>
 
             <div class="ra_filters">
@@ -18,13 +18,13 @@
                 <select class="ra_select" t-on-change="(ev) => this.onCategory(ev)">
                     <option value="">All Categories</option>
                     <t t-foreach="this.categories" t-as="category" t-key="category">
-                        <option t-att-value="category" t-esc="category.charAt(0).toUpperCase() + category.slice(1)"/>
+                        <option t-att-value="category" t-out="category.charAt(0).toUpperCase() + category.slice(1)"/>
                     </t>
                 </select>
                 <select class="ra_select" t-on-change="(ev) => this.onAdmin(ev)">
                     <option value="">All Performed By</option>
-                    <t t-foreach="state.admins" t-as="admin" t-key="admin.id">
-                        <option t-att-value="admin.id" t-esc="admin.name"/>
+                    <t t-foreach="this.state.admins" t-as="admin" t-key="admin.id">
+                        <option t-att-value="admin.id" t-out="admin.name"/>
                     </t>
                 </select>
                 <select class="ra_select" t-on-change="(ev) => this.onRange(ev)">
@@ -44,7 +44,7 @@
                     <div>Category</div>
                 </div>
 
-                <t t-if="state.loading">
+                <t t-if="this.state.loading">
                     <div class="ra_empty">Loading audit log...</div>
                 </t>
                 <t t-elif="!this.filteredLogs.length">
@@ -53,60 +53,60 @@
                 <t t-else="">
                     <button class="ra_row" type="button" t-foreach="this.filteredLogs" t-as="log" t-key="log.id" t-on-click="() => this.openDetails(log)">
                         <div class="ra_date">
-                            <strong t-esc="this.displayDate(log)"/>
-                            <span t-esc="this.displayTime(log)"/>
+                            <strong t-out="this.displayDate(log)"/>
+                            <span t-out="this.displayTime(log)"/>
                         </div>
                         <div class="ra_event">
                             <span t-att-class="'ra_dot ' + this.eventDotClass(log)"/>
                             <span>
-                                <strong t-esc="this.eventTitle(log)"/>
-                                <small t-esc="this.eventDescription(log)"/>
+                                <strong t-out="this.eventTitle(log)"/>
+                                <small t-out="this.eventDescription(log)"/>
                             </span>
                         </div>
-                        <div class="ra_name" t-esc="log.create_uid[0]"/>
-                        <div class="ra_name" t-esc="log.user_uid[0]"/>
+                        <div class="ra_name" t-out="log.create_uid[0]"/>
+                        <div class="ra_name" t-out="log.user_uid[0]"/>
                         <div>
-                            <span t-att-class="'ra_cat ' + this.categoryClass(log)" t-esc="this.categoryLabel(log)"/>
+                            <span t-att-class="'ra_cat ' + this.categoryClass(log)" t-out="this.categoryLabel(log)"/>
                         </div>
                     </button>
                 </t>
             </div>
 
-            <div t-att-class="'ra_modal_overlay' + (state.activeLog ? ' open' : '')" t-on-click.self="closeDetails">
-                <div class="ra_modal" t-if="state.activeLog">
+            <div t-att-class="'ra_modal_overlay' + (this.state.activeLog ? ' open' : '')" t-on-click.self="this.closeDetails">
+                <div class="ra_modal" t-if="this.state.activeLog">
                     <div class="ra_modal_head">
                         <div>
                             <h2>Audit Log Details</h2>
-                            <p t-esc="this.eventTitle(state.activeLog)"/>
+                            <p t-out="this.eventTitle(this.state.activeLog)"/>
                         </div>
-                        <button t-on-click="closeDetails"><i class="fa fa-times"/></button>
+                        <button t-on-click="this.closeDetails"><i class="fa fa-times"/></button>
                     </div>
                     <div class="ra_modal_body">
                         <div class="ra_detail_grid">
-                            <div><label>Timestamp</label><strong><t t-esc="this.displayDate(state.activeLog)"/> <t t-esc="this.displayTime(state.activeLog)"/></strong></div>
-                            <div><label>Category</label><strong t-esc="this.categoryLabel(state.activeLog)"/></div>
-                            <div><label>Performed By</label><strong t-esc="state.activeLog.create_uid[0]"/></div>
-                            <div><label>Target User</label><strong t-esc="state.activeLog.user_uid[0]"/></div>
-                            <div><label>IP Address</label><strong t-esc="state.activeLog.ip_address || 'N/A'"/></div>
-                            <div><label>Action</label><strong t-esc="state.activeLog.action"/></div>
+                            <div><label>Timestamp</label><strong><t t-out="this.displayDate(this.state.activeLog)"/> <t t-out="this.displayTime(this.state.activeLog)"/></strong></div>
+                            <div><label>Category</label><strong t-out="this.categoryLabel(this.state.activeLog)"/></div>
+                            <div><label>Performed By</label><strong t-out="this.state.activeLog.create_uid[0]"/></div>
+                            <div><label>Target User</label><strong t-out="this.state.activeLog.user_uid[0]"/></div>
+                            <div><label>IP Address</label><strong t-out="this.state.activeLog.ip_address || 'N/A'"/></div>
+                            <div><label>Action</label><strong t-out="this.state.activeLog.action"/></div>
                         </div>
 
                         <div class="ra_detail_section">
                             <h3>What Changed</h3>
-                            <t t-if="!this.changeSummary(state.activeLog).length">
+                            <t t-if="!this.changeSummary(this.state.activeLog).length">
                                 <div class="ra_empty_inner">No detailed change summary recorded.</div>
                             </t>
-                            <t t-foreach="this.changeSummary(state.activeLog)" t-as="line" t-key="line_index">
+                            <t t-foreach="this.changeSummary(this.state.activeLog)" t-as="line" t-key="line_index">
                                 <div class="ra_change simple">
                                     <i class="fa fa-check-circle-o"/>
-                                    <span t-esc="line.message"/>
+                                    <span t-out="line.message"/>
                                 </div>
                             </t>
                         </div>
                     </div>
                     <div class="ra_modal_footer">
                         <span>Logged and immutable</span>
-                        <button class="ra_btn" t-on-click="closeDetails">Close</button>
+                        <button class="ra_btn" t-on-click="this.closeDetails">Close</button>
                     </div>
                 </div>
             </div>

@@ -74,7 +74,7 @@ class RbacModel(models.Model):
     def _get_user_type(self, user):
         user_type = ""
         for x in ['base.group_user', 'base.group_portal', 'base.group_public']:
-            if self.env.ref(x).id in user.group_ids.ids:
+            if self.env.ref(x) in user.all_group_ids:
                 user_type = self.env.ref(x).name
         return user_type
 
@@ -98,7 +98,7 @@ class RbacModel(models.Model):
 
     @api.model
     def export_permissions_csv(self, user_id):
-        context = dict(self._context)
+        context = dict(self.env.context)
         context.update({
             "params": {"action": "super_admin", "actionStack": [{"action": "super_admin"}]}
         })
@@ -802,160 +802,6 @@ class RbacModel(models.Model):
         department = self._get_user_department_name(user)
         return bool(department and department in dept_names)
 
-    @api.model
-    def get_rbac_dashboard(self):
-        """Return dynamic data for the RBAC access overview dashboard."""
-        users = self.env['res.users'].sudo().search([
-            ('is_user_role', '=', False),
-            ('active', '=', True),
-        ])
-        roles = self.env['res.users'].with_context(active_test=False).sudo().search([
-            ('is_user_role', '=', True),
-            ('active', '=', False),
-        ], order='name')
-        requests = self.env['request.rbac.permission'].sudo().search([], order='create_date desc, id desc')
-        pending_requests = requests.filtered(lambda req: req.state == 'pending')
-
-        extra_count = sum(len(user.direct_group_additions) for user in users)
-        excluded_count = sum(len(user.direct_group_exclusions) for user in users)
-        total_active_permissions = sum(len(user.group_ids) for user in users)
-        role_base_permissions = sum(len(role.group_ids) for role in roles)
-        users_with_roles = len(users.filtered(lambda user: bool(user.role_user_ids)))
-
-        top_roles = []
-        max_role_users = 1
-        for role in roles:
-            count = self.env['res.users'].sudo().search_count([
-                ('role_user_ids', 'in', [role.id]),
-                ('is_user_role', '=', False),
-                ('active', '=', True),
-            ])
-            max_role_users = max(max_role_users, count)
-            top_roles.append({
-                'id': role.id,
-                'name': role.name or '',
-                'users': count,
-            })
-        top_roles = sorted(top_roles, key=lambda item: item['users'], reverse=True)[:5]
-        for role in top_roles:
-            role['width'] = round((role['users'] / max_role_users) * 100) if max_role_users else 0
-
-        active_rule_records = self.env['rbac.access.rule'].sudo().search([
-            ('active', '=', True),
-        ], order='sequence, id desc', limit=5)
-        active_rules = []
-        for rule in active_rule_records:
-            audience = rule.audience_json or {}
-            audience_parts = []
-            for key, label in (
-                ('roles', 'role'),
-                ('depts', 'department'),
-                ('companies', 'company'),
-                ('users', 'user'),
-                ('exclude', 'excluded user'),
-            ):
-                count = len(audience.get(key) or [])
-                if count:
-                    audience_parts.append('%s %s%s' % (count, label, '' if count == 1 else 's'))
-            active_rules.append({
-                'id': rule.id,
-                'name': rule.name or _('Untitled access rule'),
-                'users': ', '.join(audience_parts) or _('All users'),
-                'risk': rule.risk or 'low',
-            })
-
-        recent_activity = []
-        logs = self.env['rbac.audit'].sudo().search([], limit=8, order='create_date desc')
-        now = datetime.utcnow()
-        for log in logs:
-            method = log.method or 'Unknown'
-            action_type = method.split('->')[0].strip()
-            low = action_type.lower()
-            if any(k in low for k in ['add', 'assign', 'grant']):
-                indicator = 'added'
-            elif any(k in low for k in ['remove', 'revoke', 'deny']):
-                indicator = 'removed'
-            elif any(k in low for k in ['update', 'modify']):
-                indicator = 'modified'
-            else:
-                indicator = 'neutral'
-            recent_activity.append({
-                'id': log.id,
-                'title': method,
-                'subtitle': '%s · by %s' % (log.user_uid.name or 'User', log.create_uid.name or 'System'),
-                'ago': self._get_time_passed(log.create_date, now) if log.create_date else '',
-                'indicator': indicator,
-            })
-
-        pending_cards = []
-        for req in pending_requests[:3]:
-            pending_cards.append({
-                'id': req.id,
-                'user_name': req.user_id.name or '',
-                'permission': req.group_id.name or req.group_id.full_name or '',
-                'description': req.description or '',
-                'ago': self._get_time_passed(req.create_date, now) if req.create_date else '',
-            })
-
-        request_users = [{
-            'id': user.id,
-            'name': user.name or '',
-            'email': user.email or user.login or '',
-        } for user in users]
-        request_groups = []
-        for group in self.env['res.groups'].sudo().search([], order='privilege_id, name'):
-            if group.risk_level == 'critical':
-                continue
-            request_groups.append({
-                'id': group.id,
-                'name': group.name or '',
-                'full_name': group.full_name or group.name or '',
-                'category': group.privilege_id.name if group.privilege_id else 'Other',
-            })
-        role_groups = []
-        seen_role_group_ids = set()
-        for app, kind, groups, category_name in self.env['res.groups'].sudo().get_groups_by_application():
-            for group in groups:
-                if group.id in seen_role_group_ids or group.risk_level == 'critical':
-                    continue
-                seen_role_group_ids.add(group.id)
-                role_groups.append({
-                    'id': group.id,
-                    'name': group.name or '',
-                    'full_name': group.full_name or group.name or '',
-                    'category': app.name or '',
-                })
-
-        return {
-            'stats': {
-                'total_users': len(users),
-                'users_with_roles': users_with_roles,
-                'active_roles': len(roles),
-                'base_permissions': role_base_permissions,
-                'pending_requests': len(pending_requests),
-                'extra_permissions': extra_count,
-                'excluded_permissions': excluded_count,
-                'total_active_permissions': total_active_permissions,
-            },
-            'recent_activity': recent_activity,
-            'pending_requests': pending_cards,
-            'top_roles': top_roles,
-            'permission_sources': {
-                'base': max(total_active_permissions - extra_count, 0),
-                'extra': extra_count,
-                'excluded': excluded_count,
-            },
-            'active_rules': active_rules,
-            'request_options': {
-                'users': request_users,
-                'groups': request_groups,
-            },
-            'role_options': {
-                'users': request_users,
-                'groups': role_groups,
-            },
-        }
-
     def _get_user_department_name(self, user):
         """Return the linked employee department without forcing an HR dependency."""
         try:
@@ -1310,8 +1156,8 @@ class RbacModel(models.Model):
     def get_rbac_settings(self):
         """Return persisted RBAC settings for the Settings client action."""
         params = self.env['ir.config_parameter'].sudo()
-        timeout = params.get_param('rbac_manager.default_approval_timeout', '48')
-        auto_expire = params.get_param('rbac_manager.auto_expire_temporary_extras', '1') == '1'
+        timeout = params.get_str('rbac_manager.default_approval_timeout', '48')
+        auto_expire = params.get_str('rbac_manager.auto_expire_temporary_extras', '1') == '1'
         return {
             'default_approval_timeout': timeout,
             'auto_expire_temporary_extras': auto_expire,
@@ -1330,8 +1176,8 @@ class RbacModel(models.Model):
         timeout = str(values.get('default_approval_timeout') or '48')
         if timeout not in {'24', '48', '72', '168'}:
             timeout = '48'
-        params.set_param('rbac_manager.default_approval_timeout', timeout)
-        params.set_param(
+        params.set_str('rbac_manager.default_approval_timeout', timeout)
+        params.set_str(
             'rbac_manager.auto_expire_temporary_extras',
             '1' if values.get('auto_expire_temporary_extras') else '0',
         )

@@ -86,7 +86,15 @@ class RbacAccessRule(models.Model):
         # Access Studio rules can change menus, model metadata, fields_get, and
         # postprocessed views. A partial cache clear leaves stale readonly /
         # invisible modifiers around until module upgrade.
-        self.env.registry.clear_all_caches()
+        for cache_name in ('default', 'stable', 'templates'):
+            self.env.transaction.invalidate_ormcache(cache_name)
+        self.env.transaction.invalidate_access_cache()
+
+    @api.model
+    @api.ormcache(cache='stable')
+    def _has_active_rules(self):
+        """ Cheap check that keeps the access overrides free when no rule is active. """
+        return bool(self.sudo().search_count([('active', '=', True)], limit=1))
 
     def _audit_access_rule_snapshot(self):
         self.ensure_one()
@@ -145,8 +153,12 @@ class RbacAccessRule(models.Model):
 
     @api.model
     def get_applicable_rules(self, user=None, company=None):
-        user = user or self.env.user
+        # sudo: reading the audience of a rule must not go through access checks,
+        # because those checks call this method again.
+        user = (user or self.env.user).sudo()
         company = company or self.env.company
+        if not self._has_active_rules():
+            return self.browse()
         rules = self.sudo().search([('active', '=', True)], order='sequence, id desc')
         return rules.filtered(lambda rule: rule._applies_to_user(user, company))
 
@@ -257,6 +269,10 @@ class RbacAccessRule(models.Model):
 
     @api.model
     def raise_operation_blocked(self, model_name, operation):
+        raise self._make_operation_blocked_error(model_name, operation)
+
+    @api.model
+    def _make_operation_blocked_error(self, model_name, operation):
         operation_label = {
             'create': _('create'),
             'write': _('edit'),
@@ -267,7 +283,7 @@ class RbacAccessRule(models.Model):
             'export': _('export'),
         }.get(operation, operation)
         model_label = self.env['ir.model'].sudo()._get(model_name).name or model_name
-        raise AccessError(_(
+        return AccessError(_(
             "Access Studio rule blocks %(operation)s on %(model)s.",
             operation=operation_label,
             model=model_label,

@@ -14,6 +14,7 @@ class ResUsers(models.Model):
         'role_id',
         string='Assigned Roles',
         domain=[('is_user_role', '=', True), ('active', '=', False)],
+        context={'active_test': False},
         help='Roles (user templates) assigned to this user'
     )
 
@@ -77,7 +78,7 @@ class ResUsers(models.Model):
         # Track which roles are being modified if groups are changing
         self = self.with_context(active_test=False)
         _AUDIT_FIELDS = {'role_user_ids', 'direct_group_additions', 'direct_group_exclusions', 'group_ids'}
-        if not self._context.get('rbac_audit') and any(field in vals for field in _AUDIT_FIELDS):
+        if not self.env.context.get('rbac_audit') and any(field in vals for field in _AUDIT_FIELDS):
             if not self:
                 return super(ResUsers, self).write(vals)
             if len(self) > 1:
@@ -94,7 +95,7 @@ class ResUsers(models.Model):
         field_model = self.env["ir.model.fields"].sudo()
         # Only track many2many fields (roles, groups) — skip scalar fields like group_sources
         audit_values = {}
-        if self._context.get('rbac_audit', False):
+        if self.env.context.get('rbac_audit', False):
             for val in vals:
                 if val not in _AUDIT_FIELDS:
                     continue
@@ -108,7 +109,7 @@ class ResUsers(models.Model):
 
         result = super().write(vals)
 
-        if self._context.get('rbac_audit', False):
+        if self.env.context.get('rbac_audit', False):
             for val in vals:
                 if val not in _AUDIT_FIELDS:
                     continue
@@ -118,7 +119,7 @@ class ResUsers(models.Model):
                 new_value = [{'id': x.id, 'name': x.name} for x in self[val]]
                 if audit_values.get(field.id) != new_value:
                     self.env['rbac.audit.line'].sudo().create({
-                        'rbac_audit_id': self._context['rbac_audit'],
+                        'rbac_audit_id': self.env.context['rbac_audit'],
                         'field_id': field.id,
                         'old_value': str(audit_values.get(field.id, [])),
                         'new_value': str(new_value),
@@ -263,7 +264,7 @@ class ResUsers(models.Model):
 
         for x in ['base.group_user', 'base.group_portal', 'base.group_public']:
             group = self.env.ref(x)
-            if group.id not in self.group_ids.ids:
+            if group not in self.all_group_ids:
                 implied_groups = self.env['rbac.model']._compute_inverse_implied_ids(
                     group.implied_by_ids)
                 implied_excluded_groups |= group
@@ -285,9 +286,9 @@ class ResUsers(models.Model):
         self = self.with_context(rbac_audit=rbac_audit.id)
 
         self = self.with_context(active_test=False)
-        user_type = [0]
+        user_type = []
         for x in ['base.group_user', 'base.group_portal', 'base.group_public']:
-            if self.env.ref(x).id in self.group_ids.ids:
+            if self.env.ref(x) in self.all_group_ids:
                 user_type = self.env.ref(x).ids
 
         self.write({

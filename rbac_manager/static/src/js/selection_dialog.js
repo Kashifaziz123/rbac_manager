@@ -1,14 +1,17 @@
 /* @odoo-module */
 
-import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
+import {t, useProps} from "@odoo/owl";
+import {ConfirmationDialog, confirmationDialogProps} from "@web/core/confirmation_dialog/confirmation_dialog";
+import {$} from "@rbac_manager/js/dom";
+import {render} from "@web/owl2/utils";
 
 
 export class RBACUserSelectionDialog extends ConfirmationDialog {
     static template = "rbac.UserSelectionDialog";
-    static props = {
-        ...ConfirmationDialog.props,
-        clone_users: {type: Array, optional: false},
-    };
+    props = useProps({
+        ...confirmationDialogProps,
+        clone_users: t.array(),
+    });
 
     setup() {
         super.setup();
@@ -27,7 +30,7 @@ export class RBACUserSelectionDialog extends ConfirmationDialog {
         this.clone_users = this.props.clone_users.filter(user =>
             user.name.toLowerCase().includes(search_val)
         );
-        this.render();
+        render(this);
     }
 
     user_selected(ev) {
@@ -42,16 +45,16 @@ export class RBACUserSelectionDialog extends ConfirmationDialog {
         body.find('#rolesPreview')[0].innerHTML = categories
             .map(role => `<span class="role-tag">${role}</span>`).join('');
 
-        this.render();
+        render(this);
     }
 }
 
 export class RBACRoleSelectionDialog extends ConfirmationDialog {
     static template = "rbac.RoleSelectionDialog";
-    static props = {
-        ...ConfirmationDialog.props,
-        roles: {type: Array, optional: false},
-    };
+    props = useProps({
+        ...confirmationDialogProps,
+        roles: t.array(),
+    });
 
     setup() {
         super.setup();
@@ -71,7 +74,7 @@ export class RBACRoleSelectionDialog extends ConfirmationDialog {
         else
             this.selectedRoles.push(role_id);
 
-        this.render();
+        render(this);
     }
 
 }

@@ -1,5 +1,5 @@
 /* ── Access Studio ──────────────────────────────────────────────────────── */
-:root {
+.as_wrap {
     --as-bg:           #f3f4f8;
     --as-surface:      #fff;
     --as-border:       #e2e5ea;

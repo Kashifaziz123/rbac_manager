@@ -1,16 +1,17 @@
 /* @odoo-module */
 
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
-import {ensureJQuery} from '@web/core/ensure_jquery';
-import {Component, onWillStart} from "@odoo/owl";
+import {Component, onWillStart, useListener, useProps} from "@odoo/owl";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
-import {loadCSS} from "@web/core/assets";
+import {$} from "@rbac_manager/js/dom";
+import {render} from "@web/owl2/utils";
 
 
 export class RBACManagePermissions extends Component {
     static template = "rbac.ManagePermissions";
+    props = useProps();
 
     setup() {
         super.setup();
@@ -24,10 +25,14 @@ export class RBACManagePermissions extends Component {
             'changed_data': {},
         }
 
+        useListener(document, "click", (ev) => {
+            if (!ev.target.closest(".permission-search")) {
+                $('#suggestions').hide();
+            }
+        });
+
         onWillStart(async () => {
             await this.fetch_data();
-            await ensureJQuery();
-            // loadCSS('/rbac_manager/static/src/css/manage_permissions.css');
         });
     }
 
@@ -124,12 +129,6 @@ export class RBACManagePermissions extends Component {
             $search.val('').focus();
             $chosenIdInput.val('');
         });
-
-        $(document).on('click', function (e) {
-            if (!$(e.target).closest('.permission-search').length) {
-                $suggestions.hide();
-            }
-        });
     }
 
     //
@@ -142,7 +141,7 @@ export class RBACManagePermissions extends Component {
         $selected.hide().empty();
         $suggestions.hide();
         $('form').find('input, textarea').val('');
-        this.render();
+        render(this);
     }
 
     //

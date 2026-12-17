@@ -1,5 +1,3 @@
-import json
-
 from odoo import http
 from odoo.addons.web.controllers.home import Home
 from odoo.addons.web.controllers.utils import ensure_db
@@ -25,12 +23,7 @@ def _rbac_request_env_with_active_companies():
 
 class RbacHome(Home):
 
-    @http.route(
-        ['/web', '/odoo', '/odoo/<path:subpath>', '/scoped_app/<path:subpath>'],
-        type='http',
-        auth='none',
-        readonly=Home._web_client_readonly,
-    )
+    @http.route()
     def web_client(self, s_action=None, **kw):
         ensure_db()
         if request.session.uid and kw.get('debug') not in (None, '', '0', 'false', 'False'):
@@ -44,22 +37,17 @@ class RbacHome(Home):
                 return request.redirect('/web?debug=0', 303)
         return super().web_client(s_action=s_action, **kw)
 
-    @http.route('/web/webclient/load_menus', type='http', auth='user', methods=['GET'], readonly=True)
+    @http.route()
     def web_load_menus(self, lang=None):
-        if lang:
-            request.update_context(lang=lang)
-        menu_env = _rbac_request_env_with_active_companies()
-        menus = menu_env["ir.ui.menu"].load_web_menus(request.session.debug)
-        response = request.make_response(json.dumps(menus), [
-            ('Content-Type', 'application/json'),
-            ('Cache-Control', 'no-store'),
-        ])
-        return response
+        company_ids = _rbac_current_company_ids()
+        if company_ids:
+            request.update_context(allowed_company_ids=company_ids)
+        return super().web_load_menus(lang=lang)
 
 
 class RbacAccessController(http.Controller):
 
-    @http.route('/rbac/access/global_flags', type='json', auth='user')
+    @http.route('/rbac/access/global_flags', type='jsonrpc', auth='user')
     def global_flags(self, company_key=None):
         env = _rbac_request_env_with_active_companies()
         restrictions = env['rbac.access.rule'].sudo().get_access_restrictions(
@@ -83,7 +71,7 @@ class RbacAccessController(http.Controller):
             )
         }
 
-    @http.route('/rbac/access/search_restrictions', type='json', auth='user')
+    @http.route('/rbac/access/search_restrictions', type='jsonrpc', auth='user')
     def search_restrictions(self, res_model=None, company_key=None):
         if not res_model:
             return {'filter_fields': [], 'group_fields': []}

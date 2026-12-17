@@ -9,7 +9,7 @@
             <h1 class="as_page_title">Access Studio</h1>
             <p class="as_page_sub">Create restriction rules that override role-based permissions.</p>
         </div>
-        <button class="as_btn as_btn_primary" t-on-click="openNew">+ New Access Rule</button>
+        <button class="as_btn as_btn_primary" t-on-click="this.openNew"><i class="oi" data-icon="add"/><span>New Access Rule</span></button>
     </div>
 
     <!-- ── Filter Bar ───────────────────────────────────────────────────── -->
@@ -17,14 +17,14 @@
         <div class="as_search_wrap">
             <i class="fa fa-search as_search_icon"/>
             <input class="as_search_input" type="text" placeholder="Search rules..."
-                   t-on-input="onSearch"/>
+                   t-on-input="this.onSearch"/>
         </div>
-        <select class="as_filter_select" t-on-change="onStatusFilter">
+        <select class="as_filter_select" t-on-change="this.onStatusFilter">
             <option value="">All Status ▾</option>
             <option value="active">Active</option>
             <option value="draft">Draft</option>
         </select>
-        <select class="as_filter_select" t-on-change="onRiskFilter">
+        <select class="as_filter_select" t-on-change="this.onRiskFilter">
             <option value="">All Risk ▾</option>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
@@ -51,14 +51,14 @@
             <div class="as_row" t-on-click="() => this.openEdit(rule)">
                 <!-- Rule name + sub -->
                 <div class="as_cell_rule">
-                    <div class="as_rule_name"><t t-esc="rule.name"/></div>
-                    <div class="as_rule_sub"><t t-esc="rule.sub"/></div>
+                    <div class="as_rule_name"><t t-out="rule.name"/></div>
+                    <div class="as_rule_sub"><t t-out="rule.sub"/></div>
                 </div>
                 <!-- Audience pills -->
                 <div class="as_cell_tags">
                     <t t-foreach="rule.audience" t-as="pill" t-key="pill.label">
                         <span t-att-class="'as_pill as_pill_' + pill.type">
-                            <t t-esc="pill.label"/>
+                            <t t-out="pill.label"/>
                         </span>
                     </t>
                 </div>
@@ -66,7 +66,7 @@
                 <div class="as_cell_tags">
                     <t t-foreach="rule.impact" t-as="badge" t-key="badge.label">
                         <span t-att-class="'as_badge as_badge_' + badge.type">
-                            <t t-esc="badge.label"/>
+                            <t t-out="badge.label"/>
                         </span>
                     </t>
                 </div>
@@ -80,7 +80,7 @@
                 <!-- Risk chip -->
                 <div>
                     <span t-att-class="'as_risk as_risk_' + rule.risk">
-                        <t t-esc="rule.risk.charAt(0).toUpperCase() + rule.risk.slice(1)"/>
+                        <t t-out="rule.risk.charAt(0).toUpperCase() + rule.risk.slice(1)"/>
                     </span>
                 </div>
                 <!-- Row actions -->
@@ -108,15 +108,15 @@
                 <div class="as_modal_head">
                     <div>
                         <div class="as_modal_title">
-                            <t t-if="this.state.wizardMode === 'edit'">Edit Rule: <t t-esc="this.state.activeRule.name"/></t>
+                            <t t-if="this.state.wizardMode === 'edit'">Edit Rule: <t t-out="this.state.activeRule.name"/></t>
                             <t t-else="">New Access Rule</t>
                         </div>
                         <div class="as_modal_sub">
                             <t t-if="this.state.wizardMode === 'edit'">Rule overview — use steps above to edit any section</t>
-                            <t t-else="">Step <t t-esc="this.state.wizardStep"/> of 4 — <t t-esc="this.wizardStepLabel"/></t>
+                            <t t-else="">Step <t t-out="this.state.wizardStep"/> of 4 — <t t-out="this.wizardStepLabel"/></t>
                         </div>
                     </div>
-                    <button class="as_modal_close" t-on-click="closeWizard">
+                    <button class="as_modal_close" t-on-click="this.closeWizard">
                         <i class="fa fa-times"/>
                     </button>
                 </div>
@@ -128,7 +128,7 @@
                              t-on-click="() => this.goToStep(step)">
                             <div class="as_step_num">
                                 <t t-if="this.state.wizardStep > step"><i class="fa fa-check"/></t>
-                                <t t-else=""><t t-esc="step"/></t>
+                                <t t-else=""><t t-out="step"/></t>
                             </div>
                             <div class="as_step_label">
                                 <t t-if="step === 1">Define</t>
@@ -162,7 +162,7 @@
                             <label class="as_form_label">Description</label>
                             <textarea class="as_form_input as_textarea" rows="3"
                                       placeholder="What does this rule restrict?"
-                                      t-on-input="(ev) => { this.state.wDesc = ev.target.value; }"><t t-esc="this.state.wDesc"/></textarea>
+                                      t-on-input="(ev) => { this.state.wDesc = ev.target.value; }"><t t-out="this.state.wDesc"/></textarea>
                         </div>
                         <div class="as_form_row">
                             <div class="as_form_group">
@@ -213,7 +213,7 @@
                                 <div class="as_tokenizer" t-on-click.stop="() => this.openDropdown('roles')">
                                     <t t-foreach="this.state.wRoles" t-as="item" t-key="item.id">
                                         <span class="as_tag as_tag_role">
-                                            <t t-esc="item.name"/>
+                                            <t t-out="item.name"/>
                                             <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removeWItem('roles', item.id)">×</span>
                                         </span>
                                     </t>
@@ -228,7 +228,7 @@
                                 <div t-if="this.state.wOpenField === 'roles'" class="as_dropdown">
                                     <t t-foreach="this.getFiltered('roles')" t-as="opt" t-key="opt.id">
                                         <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('roles', opt)">
-                                            <t t-esc="opt.name"/>
+                                            <t t-out="opt.name"/>
                                         </div>
                                     </t>
                                     <div t-if="!this.getFiltered('roles').length" class="as_dropdown_empty">No results found.</div>
@@ -243,7 +243,7 @@
                                 <div class="as_tokenizer" t-on-click.stop="() => this.openDropdown('depts')">
                                     <t t-foreach="this.state.wDepts" t-as="item" t-key="item.id">
                                         <span class="as_tag as_tag_dept">
-                                            <t t-esc="item.name"/>
+                                            <t t-out="item.name"/>
                                             <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removeWItem('depts', item.id)">×</span>
                                         </span>
                                     </t>
@@ -258,7 +258,7 @@
                                 <div t-if="this.state.wOpenField === 'depts'" class="as_dropdown">
                                     <t t-foreach="this.getFiltered('depts')" t-as="opt" t-key="opt.id">
                                         <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('depts', opt)">
-                                            <t t-esc="opt.name"/>
+                                            <t t-out="opt.name"/>
                                         </div>
                                     </t>
                                     <div t-if="!this.getFiltered('depts').length" class="as_dropdown_empty">No results found.</div>
@@ -273,7 +273,7 @@
                                 <div class="as_tokenizer" t-on-click.stop="() => this.openDropdown('users')">
                                     <t t-foreach="this.state.wUsers" t-as="item" t-key="item.id">
                                         <span class="as_tag as_tag_user">
-                                            <t t-esc="item.name"/>
+                                            <t t-out="item.name"/>
                                             <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removeWItem('users', item.id)">×</span>
                                         </span>
                                     </t>
@@ -288,7 +288,7 @@
                                 <div t-if="this.state.wOpenField === 'users'" class="as_dropdown">
                                     <t t-foreach="this.getFiltered('users')" t-as="opt" t-key="opt.id">
                                         <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('users', opt)">
-                                            <t t-esc="opt.name"/>
+                                            <t t-out="opt.name"/>
                                         </div>
                                     </t>
                                     <div t-if="!this.getFiltered('users').length" class="as_dropdown_empty">No results found.</div>
@@ -303,7 +303,7 @@
                                 <div class="as_tokenizer" t-on-click.stop="() => this.openDropdown('companies')">
                                     <t t-foreach="this.state.wCompanies" t-as="item" t-key="item.id">
                                         <span class="as_tag as_tag_company">
-                                            <t t-esc="item.name"/>
+                                            <t t-out="item.name"/>
                                             <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removeWItem('companies', item.id)">×</span>
                                         </span>
                                     </t>
@@ -318,7 +318,7 @@
                                 <div t-if="this.state.wOpenField === 'companies'" class="as_dropdown">
                                     <t t-foreach="this.getFiltered('companies')" t-as="opt" t-key="opt.id">
                                         <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('companies', opt)">
-                                            <t t-esc="opt.name"/>
+                                            <t t-out="opt.name"/>
                                         </div>
                                     </t>
                                     <div t-if="!this.getFiltered('companies').length" class="as_dropdown_empty">No results found.</div>
@@ -333,7 +333,7 @@
                                 <div class="as_tokenizer" t-on-click.stop="() => this.openDropdown('exclude')">
                                     <t t-foreach="this.state.wExclude" t-as="item" t-key="item.id">
                                         <span class="as_tag as_tag_exclude">
-                                            <t t-esc="item.name"/>
+                                            <t t-out="item.name"/>
                                             <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removeWItem('exclude', item.id)">×</span>
                                         </span>
                                     </t>
@@ -348,7 +348,7 @@
                                 <div t-if="this.state.wOpenField === 'exclude'" class="as_dropdown">
                                     <t t-foreach="this.getFiltered('exclude')" t-as="opt" t-key="opt.id">
                                         <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('exclude', opt)">
-                                            <t t-esc="opt.name"/>
+                                            <t t-out="opt.name"/>
                                         </div>
                                     </t>
                                     <div t-if="!this.getFiltered('exclude').length" class="as_dropdown_empty">No results found.</div>
@@ -361,10 +361,10 @@
                             <strong>Estimated impact:</strong>
                             <t t-if="this.state.wRoles.length + this.state.wUsers.length > 0">
                                 <t t-if="this.state.wRoles.length > 0">
-                                    Users via <t t-esc="this.state.wRoles.map(r => r.name).join(', ')"/> role(s)
+                                    Users via <t t-out="this.state.wRoles.map(r => r.name).join(', ')"/> role(s)
                                 </t>
                                 <t t-if="this.state.wUsers.length > 0">
-                                    + <t t-esc="this.state.wUsers.length"/> direct user(s)
+                                    + <t t-out="this.state.wUsers.length"/> direct user(s)
                                 </t>
                             </t>
                             <t t-else="">No audience selected yet.</t>
@@ -390,7 +390,7 @@
                             ]" t-as="tab" t-key="tab.id">
                                 <button t-att-class="'as_rtab' + (this.state.wRestrictTab === tab.id ? ' active' : '')"
                                         t-on-click="() => this.setRestrictTab(tab.id)">
-                                    <t t-esc="tab.label"/>
+                                    <t t-out="tab.label"/>
                                 </button>
                             </t>
                         </div>
@@ -404,13 +404,13 @@
                                         <div class="as_tokenizer as_model_pick_box" t-on-click.stop="() => this.openDropdown('menus')">
                                             <t t-foreach="this.state.wHideMenus" t-as="item" t-key="'selected-' + item.id">
                                                 <span class="as_tag as_tag_danger as_model_pick_tag">
-                                                    <t t-esc="item.name"/>
+                                                    <t t-out="item.name"/>
                                                     <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removeWItem('menus', item.id)">×</span>
                                                 </span>
                                             </t>
                                             <t t-foreach="this.state.wMenuCandidates" t-as="item" t-key="item.id">
                                                 <span class="as_tag as_tag_danger as_model_pick_tag">
-                                                    <t t-esc="item.name"/>
+                                                    <t t-out="item.name"/>
                                                     <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removePendingMenu(item.id)">×</span>
                                                 </span>
                                             </t>
@@ -425,7 +425,7 @@
                                         </div>
                                         <button type="button"
                                                 t-att-class="'as_model_add_btn' + (this.state.wMenuCandidates.length ? '' : ' disabled')"
-                                                t-on-mousedown.prevent.stop="addSelectedMenus">Add Menu</button>
+                                                t-on-mousedown.prevent.stop="this.addSelectedMenus">Add Menu</button>
                                     </div>
                                 </div>
                                 <div class="as_model_catalog_wrap">
@@ -434,8 +434,8 @@
                                             <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('menus', opt)">
                                                 <i class="fa fa-bars as_dropdown_item_icon"/>
                                                 <span class="as_dropdown_item_text">
-                                                    <span class="as_dropdown_item_title" t-esc="opt.name"/>
-                                                    <span class="as_dropdown_item_sub" t-esc="opt.model"/>
+                                                    <span class="as_dropdown_item_title" t-out="opt.name"/>
+                                                    <span class="as_dropdown_item_sub" t-out="opt.model"/>
                                                 </span>
                                             </div>
                                         </t>
@@ -456,11 +456,11 @@
                                                 <div class="as_model_rule_head" t-on-click="() => this.toggleModelCard(model.id)">
                                                     <div class="as_model_rule_icon"><i class="fa fa-cube"/></div>
                                                     <div>
-                                                        <div class="as_model_rule_title"><t t-esc="model.name"/></div>
-                                                        <div class="as_model_rule_sub"><t t-esc="model.model || 'Selected model'"/> · <t t-esc="this.modelRestrictionCount(model)"/> restrictions</div>
+                                                        <div class="as_model_rule_title"><t t-out="model.name"/></div>
+                                                        <div class="as_model_rule_sub"><t t-out="model.model || 'Selected model'"/> · <t t-out="this.modelRestrictionCount(model)"/> restrictions</div>
                                                     </div>
                                                     <span t-att-class="'as_model_rule_badge' + (this.modelRestrictionCount(model) ? '' : ' empty')">
-                                                        <t t-esc="this.modelRestrictionCount(model)"/> restricted
+                                                        <t t-out="this.modelRestrictionCount(model)"/> restricted
                                                     </span>
                                                     <div class="as_model_rule_presets">
                                                         <button type="button" class="as_model_preset_badge" t-on-click.stop="() => this.setModelPreset(model.id, 'all')">Block all</button>
@@ -475,7 +475,7 @@
                                                     <div class="as_model_rule_grid">
                                                         <t t-foreach="this.modelAccessOptions" t-as="opt" t-key="opt.key">
                                                             <label t-att-class="'as_model_toggle_row' + (model[opt.key] ? ' active' : '')">
-                                                                <span><t t-esc="opt.label"/></span>
+                                                                <span><t t-out="opt.label"/></span>
                                                                 <input type="checkbox"
                                                                        t-att-checked="model[opt.key]"
                                                                        t-on-change="() => this.toggleModelAccess(model.id, opt.key)"/>
@@ -498,7 +498,7 @@
                                         <div class="as_tokenizer as_model_pick_box" t-on-click.stop="() => this.openDropdown('models')">
                                             <t t-foreach="this.state.wModelCandidates" t-as="candidate" t-key="candidate.id">
                                                 <span class="as_tag as_tag_role as_model_pick_tag">
-                                                    <t t-esc="candidate.name"/>
+                                                    <t t-out="candidate.name"/>
                                                     <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removePendingModel(candidate.id)">×</span>
                                                 </span>
                                             </t>
@@ -513,7 +513,7 @@
                                         </div>
                                         <button type="button"
                                                 t-att-class="'as_model_add_btn' + (this.modelAccessPendingCount ? '' : ' disabled')"
-                                                t-on-mousedown.prevent.stop="addSelectedModelAccess">Add Model</button>
+                                                t-on-mousedown.prevent.stop="this.addSelectedModelAccess">Add Model</button>
                                     </div>
                                 </div>
                                 <div class="as_model_catalog_wrap">
@@ -522,8 +522,8 @@
                                             <div t-att-class="'as_dropdown_item'" t-on-mousedown.prevent="() => this.selectOption('models', opt)">
                                                 <i class="fa fa-cube as_dropdown_item_icon"/>
                                                 <span class="as_dropdown_item_text">
-                                                    <span class="as_dropdown_item_title" t-esc="opt.name"/>
-                                                    <span t-if="opt.model" class="as_dropdown_item_sub" t-esc="opt.model"/>
+                                                    <span class="as_dropdown_item_title" t-out="opt.name"/>
+                                                    <span t-if="opt.model" class="as_dropdown_item_sub" t-out="opt.model"/>
                                                 </span>
                                             </div>
                                         </t>
@@ -546,13 +546,13 @@
                                                         <i class="fa fa-list"/>
                                                     </div>
                                                     <div>
-                                                        <div class="as_model_rule_title" t-esc="model.name"/>
+                                                        <div class="as_model_rule_title" t-out="model.name"/>
                                                         <div class="as_model_rule_sub">
-                                                            <t t-esc="model.model"/> · <t t-esc="this.fieldRuleCountForModel(model.id)"/> fields configured
+                                                            <t t-out="model.model"/> · <t t-out="this.fieldRuleCountForModel(model.id)"/> fields configured
                                                         </div>
                                                     </div>
                                                     <span t-att-class="'as_model_rule_badge' + (this.fieldRuleCountForModel(model.id) ? '' : ' empty')">
-                                                        <t t-esc="this.fieldRuleCountForModel(model.id)"/> fields
+                                                        <t t-out="this.fieldRuleCountForModel(model.id)"/> fields
                                                     </span>
                                                     <button type="button" class="as_model_remove_btn" title="Remove" t-on-click.stop="() => this.removeFieldModelSection(model.id)">
                                                         <i class="fa fa-times"/>
@@ -572,9 +572,9 @@
                                                                 <t t-foreach="this.fieldRulesForModel(model.id)" t-as="rule" t-key="rule.id">
                                                                     <div class="as_field_matrix_row">
                                                                         <div class="as_field_matrix_field">
-                                                                            <div class="as_model_rule_title" t-esc="this._fieldRuleFieldNames(rule)"/>
+                                                                            <div class="as_model_rule_title" t-out="this._fieldRuleFieldNames(rule)"/>
                                                                             <div class="as_model_rule_sub">
-                                                                                <t t-esc="this._fieldRuleTechnicalNames(rule)"/>
+                                                                                <t t-out="this._fieldRuleTechnicalNames(rule)"/>
                                                                             </div>
                                                                         </div>
                                                                         <label class="as_field_check">
@@ -604,7 +604,7 @@
                                                                 <div class="as_tokenizer as_model_pick_box" t-on-click.stop="() => this.openFieldPickerForModel(model)">
                                                                     <t t-foreach="this.state.wFieldItems" t-as="item" t-key="item.id">
                                                                         <span class="as_tag as_tag_user as_model_pick_tag">
-                                                                            <t t-esc="item.name"/>
+                                                                            <t t-out="item.name"/>
                                                                             <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removeWItem('field_fields', item.id)">×</span>
                                                                         </span>
                                                                     </t>
@@ -619,14 +619,14 @@
                                                                 </div>
                                                                 <button type="button"
                                                                         t-att-class="'as_model_add_btn' + (this.state.wFieldItems.length ? '' : ' disabled')"
-                                                                        t-on-mousedown.prevent.stop="addFieldRule">Add Field</button>
+                                                                        t-on-mousedown.prevent.stop="this.addFieldRule">Add Field</button>
                                                                 <div t-if="this.state.wOpenField === 'field_fields' &amp;&amp; this.isFieldModelCardOpen(model.id)" class="as_dropdown as_selector_panel as_field_dropdown" t-on-mousedown.stop="">
                                                                     <t t-foreach="this.getFiltered('field_fields')" t-as="opt" t-key="opt.id">
                                                                         <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('field_fields', opt)">
                                                                             <i class="fa fa-list as_dropdown_item_icon"/>
                                                                             <span class="as_dropdown_item_text">
-                                                                                <span class="as_dropdown_item_title" t-esc="opt.name"/>
-                                                                                <span class="as_dropdown_item_sub"><t t-esc="opt.field_name"/> · <t t-esc="opt.ttype"/></span>
+                                                                                <span class="as_dropdown_item_title" t-out="opt.name"/>
+                                                                                <span class="as_dropdown_item_sub"><t t-out="opt.field_name"/> · <t t-out="opt.ttype"/></span>
                                                                             </span>
                                                                         </div>
                                                                     </t>
@@ -650,7 +650,7 @@
                                         <div class="as_tokenizer as_model_pick_box" t-on-click.stop="() => this.openDropdown('field_models')">
                                             <t t-foreach="this.state.wFieldModelCandidates" t-as="candidate" t-key="candidate.id">
                                                 <span class="as_tag as_tag_role as_model_pick_tag">
-                                                    <t t-esc="candidate.name"/>
+                                                    <t t-out="candidate.name"/>
                                                     <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removePendingFieldModel(candidate.id)">×</span>
                                                 </span>
                                             </t>
@@ -665,7 +665,7 @@
                                         </div>
                                         <button type="button"
                                                 t-att-class="'as_model_add_btn' + (this.state.wFieldModelCandidates.length ? '' : ' disabled')"
-                                                t-on-click.stop="addSelectedFieldModels">Add Model</button>
+                                                t-on-click.stop="this.addSelectedFieldModels">Add Model</button>
                                     </div>
                                 </div>
                                 <div class="as_model_catalog_wrap">
@@ -674,8 +674,8 @@
                                             <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('field_models', model)">
                                                 <i class="fa fa-cube as_dropdown_item_icon"/>
                                                 <span class="as_dropdown_item_text">
-                                                    <span class="as_dropdown_item_title" t-esc="model.name"/>
-                                                    <span class="as_dropdown_item_sub" t-esc="model.model"/>
+                                                    <span class="as_dropdown_item_title" t-out="model.name"/>
+                                                    <span class="as_dropdown_item_sub" t-out="model.model"/>
                                                 </span>
                                             </div>
                                         </t>
@@ -699,13 +699,13 @@
                                                         <i class="fa fa-filter"/>
                                                     </div>
                                                     <div>
-                                                        <div class="as_model_rule_title" t-esc="rule.name"/>
+                                                        <div class="as_model_rule_title" t-out="rule.name"/>
                                                         <div class="as_model_rule_sub">
-                                                            <t t-esc="rule.model"/> · domain
+                                                            <t t-out="rule.model"/> · domain
                                                         </div>
                                                     </div>
                                                     <span t-att-class="'as_model_rule_badge' + (rule.apply_domain ? '' : ' empty')">
-                                                        <t t-esc="rule.apply_domain ? 'Domain on' : 'Domain off'"/>
+                                                        <t t-out="rule.apply_domain ? 'Domain on' : 'Domain off'"/>
                                                     </span>
                                                     <button type="button" class="as_model_remove_btn" t-on-click.stop="() => this.removeDomainRule(rule.id)" title="Remove">
                                                         <i class="fa fa-times"/>
@@ -740,7 +740,7 @@
                                             <div class="as_tokenizer as_model_pick_box" t-on-click.stop="() => this.openDropdown('domain_models')">
                                                 <t t-foreach="this.state.wDomainCandidates" t-as="candidate" t-key="candidate.id">
                                                     <span class="as_tag as_tag_role as_model_pick_tag">
-                                                        <t t-esc="candidate.name"/>
+                                                        <t t-out="candidate.name"/>
                                                         <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removePendingDomainModel(candidate.id)">×</span>
                                                     </span>
                                                 </t>
@@ -763,8 +763,8 @@
                                                     <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('domain_models', model)">
                                                         <i class="fa fa-filter as_dropdown_item_icon"/>
                                                         <span class="as_dropdown_item_text">
-                                                            <span class="as_dropdown_item_title" t-esc="model.name"/>
-                                                            <span class="as_dropdown_item_sub" t-esc="model.model"/>
+                                                            <span class="as_dropdown_item_title" t-out="model.name"/>
+                                                            <span class="as_dropdown_item_sub" t-out="model.model"/>
                                                         </span>
                                                     </div>
                                                 </t>
@@ -794,13 +794,13 @@
                                                         <i class="fa fa-toggle-off"/>
                                                     </div>
                                                     <div>
-                                                        <div class="as_model_rule_title" t-esc="rule.model_name"/>
+                                                        <div class="as_model_rule_title" t-out="rule.model_name"/>
                                                         <div class="as_model_rule_sub">
-                                                            <t t-esc="rule.model"/> · <t t-esc="rule.nodes.length"/> items hidden
+                                                            <t t-out="rule.model"/> · <t t-out="rule.nodes.length"/> items hidden
                                                         </div>
                                                     </div>
                                                     <span t-att-class="'as_model_rule_badge' + (rule.nodes.length ? '' : ' empty')">
-                                                        <t t-esc="rule.nodes.length"/> items
+                                                        <t t-out="rule.nodes.length"/> items
                                                     </span>
                                                     <button type="button" class="as_model_remove_btn" t-on-click.stop="() => this.removeButtonRule(rule.id)" title="Remove">
                                                         <i class="fa fa-times"/>
@@ -825,7 +825,7 @@
                                                                     <div class="as_selector_panel_head">
                                                                         <div>
                                                                             <div class="as_selector_panel_title">Available View Nodes</div>
-                                                                            <div class="as_selector_panel_sub">Select an item to hide · <t t-esc="this.getFiltered('button_nodes').length"/> visible</div>
+                                                                            <div class="as_selector_panel_sub">Select an item to hide · <t t-out="this.getFiltered('button_nodes').length"/> visible</div>
                                                                         </div>
                                                                         <button type="button" class="as_selector_close" t-on-mousedown.prevent.stop="() => this.closeDropdown()">
                                                                             <i class="fa fa-times"/>
@@ -836,11 +836,11 @@
                                                                             <i t-att-class="node.node_type === 'page' ? 'fa fa-columns as_dropdown_item_icon' : (node.node_type === 'link' ? 'fa fa-link as_dropdown_item_icon' : 'fa fa-toggle-off as_dropdown_item_icon')"/>
                                                                             <span class="as_dropdown_item_text">
                                                                                 <span class="as_dropdown_item_title">
-                                                                                    <t t-esc="node.name"/>
+                                                                                    <t t-out="node.name"/>
                                                                                     <t t-if="node.is_smart_button"> · Smart</t>
                                                                                 </span>
                                                                                 <span class="as_dropdown_item_sub">
-                                                                                    <t t-esc="node.node_type"/> · <t t-esc="node.attribute_name"/>
+                                                                                    <t t-out="node.node_type"/> · <t t-out="node.attribute_name"/>
                                                                                 </span>
                                                                             </span>
                                                                         </div>
@@ -855,8 +855,8 @@
                                                                 <span t-att-class="'as_button_node_chip ' + node.node_type">
                                                                     <i t-att-class="node.node_type === 'page' ? 'fa fa-columns' : (node.node_type === 'link' ? 'fa fa-link' : 'fa fa-toggle-off')"/>
                                                                     <span>
-                                                                        <t t-esc="node.name"/>
-                                                                        <small t-esc="node.node_type"/>
+                                                                        <t t-out="node.name"/>
+                                                                        <small t-out="node.node_type"/>
                                                                     </span>
                                                                     <button type="button" t-on-click="() => this.removeButtonNode(rule.id, node.id)">×</button>
                                                                 </span>
@@ -879,7 +879,7 @@
                                             <div class="as_tokenizer as_model_pick_box" t-on-click.stop="() => this.openDropdown('button_models')">
                                                 <t t-foreach="this.state.wButtonModelCandidates" t-as="candidate" t-key="candidate.id">
                                                     <span class="as_tag as_tag_role as_model_pick_tag">
-                                                        <t t-esc="candidate.name"/>
+                                                        <t t-out="candidate.name"/>
                                                         <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removePendingButtonModel(candidate.id)">×</span>
                                                     </span>
                                                 </t>
@@ -894,7 +894,7 @@
                                             </div>
                                             <button type="button"
                                                     t-att-class="'as_model_add_btn' + (this.state.wButtonModelCandidates.length ? '' : ' disabled')"
-                                                    t-on-mousedown.prevent.stop="addSelectedButtonModels">Add Model Section</button>
+                                                    t-on-mousedown.prevent.stop="this.addSelectedButtonModels">Add Model Section</button>
                                         </div>
                                         <div class="as_model_catalog_wrap">
                                             <div t-if="this.state.wOpenField === 'button_models'" class="as_dropdown as_selector_panel" t-on-mousedown.stop="">
@@ -902,8 +902,8 @@
                                                     <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('button_models', model)">
                                                         <i class="fa fa-cube as_dropdown_item_icon"/>
                                                         <span class="as_dropdown_item_text">
-                                                            <span class="as_dropdown_item_title" t-esc="model.name"/>
-                                                            <span class="as_dropdown_item_sub" t-esc="model.model"/>
+                                                            <span class="as_dropdown_item_title" t-out="model.name"/>
+                                                            <span class="as_dropdown_item_sub" t-out="model.model"/>
                                                         </span>
                                                     </div>
                                                 </t>
@@ -933,13 +933,13 @@
                                                         <i class="fa fa-search-minus"/>
                                                     </div>
                                                     <div>
-                                                        <div class="as_model_rule_title" t-esc="rule.model_name"/>
+                                                        <div class="as_model_rule_title" t-out="rule.model_name"/>
                                                         <div class="as_model_rule_sub">
-                                                            <t t-esc="rule.model"/> · <t t-esc="rule.nodes.length"/> items hidden
+                                                            <t t-out="rule.model"/> · <t t-out="rule.nodes.length"/> items hidden
                                                         </div>
                                                     </div>
                                                     <span t-att-class="'as_model_rule_badge' + (rule.nodes.length ? '' : ' empty')">
-                                                        <t t-esc="rule.nodes.length"/> items
+                                                        <t t-out="rule.nodes.length"/> items
                                                     </span>
                                                     <button type="button" class="as_model_remove_btn" t-on-click.stop="() => this.removeFilterRule(rule.id)" title="Remove">
                                                         <i class="fa fa-times"/>
@@ -964,7 +964,7 @@
                                                                     <div class="as_selector_panel_head">
                                                                         <div>
                                                                             <div class="as_selector_panel_title">Search View Items</div>
-                                                                            <div class="as_selector_panel_sub">Select an item to hide · <t t-esc="this.getFiltered('filter_nodes').length"/> visible</div>
+                                                                            <div class="as_selector_panel_sub">Select an item to hide · <t t-out="this.getFiltered('filter_nodes').length"/> visible</div>
                                                                         </div>
                                                                         <button type="button" class="as_selector_close" t-on-mousedown.prevent.stop="() => this.closeDropdown()">
                                                                             <i class="fa fa-times"/>
@@ -974,9 +974,9 @@
                                                                         <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('filter_nodes', node)">
                                                                             <i t-att-class="node.node_type === 'group' ? 'fa fa-object-group as_dropdown_item_icon' : 'fa fa-filter as_dropdown_item_icon'"/>
                                                                             <span class="as_dropdown_item_text">
-                                                                                <span class="as_dropdown_item_title" t-esc="node.name"/>
+                                                                                <span class="as_dropdown_item_title" t-out="node.name"/>
                                                                                 <span class="as_dropdown_item_sub">
-                                                                                    <t t-esc="node.node_type === 'group' ? 'Group By' : 'Filter'"/> · <t t-esc="node.attribute_name"/>
+                                                                                    <t t-out="node.node_type === 'group' ? 'Group By' : 'Filter'"/> · <t t-out="node.attribute_name"/>
                                                                                 </span>
                                                                             </span>
                                                                         </div>
@@ -991,8 +991,8 @@
                                                                 <span t-att-class="'as_filter_node_chip ' + node.node_type">
                                                                     <i t-att-class="node.node_type === 'group' ? 'fa fa-object-group' : 'fa fa-filter'"/>
                                                                     <span>
-                                                                        <t t-esc="node.name"/>
-                                                                        <small t-esc="node.node_type === 'group' ? 'Group By' : 'Filter'"/>
+                                                                        <t t-out="node.name"/>
+                                                                        <small t-out="node.node_type === 'group' ? 'Group By' : 'Filter'"/>
                                                                     </span>
                                                                     <button type="button" t-on-click="() => this.removeFilterNode(rule.id, node.id)">×</button>
                                                                 </span>
@@ -1015,7 +1015,7 @@
                                             <div class="as_tokenizer as_model_pick_box" t-on-click.stop="() => this.openDropdown('filter_models')">
                                                 <t t-foreach="this.state.wFilterModelCandidates" t-as="candidate" t-key="candidate.id">
                                                     <span class="as_tag as_tag_role as_model_pick_tag">
-                                                        <t t-esc="candidate.name"/>
+                                                        <t t-out="candidate.name"/>
                                                         <span class="as_tag_remove" t-on-mousedown.prevent.stop="() => this.removePendingFilterModel(candidate.id)">×</span>
                                                     </span>
                                                 </t>
@@ -1030,7 +1030,7 @@
                                             </div>
                                             <button type="button"
                                                     t-att-class="'as_model_add_btn' + (this.state.wFilterModelCandidates.length ? '' : ' disabled')"
-                                                    t-on-mousedown.prevent.stop="addSelectedFilterModels">Add Model Section</button>
+                                                    t-on-mousedown.prevent.stop="this.addSelectedFilterModels">Add Model Section</button>
                                         </div>
                                         <div class="as_model_catalog_wrap">
                                             <div t-if="this.state.wOpenField === 'filter_models'" class="as_dropdown as_selector_panel" t-on-mousedown.stop="">
@@ -1038,8 +1038,8 @@
                                                     <div class="as_dropdown_item" t-on-mousedown.prevent="() => this.selectOption('filter_models', model)">
                                                         <i class="fa fa-cube as_dropdown_item_icon"/>
                                                         <span class="as_dropdown_item_text">
-                                                            <span class="as_dropdown_item_title" t-esc="model.name"/>
-                                                            <span class="as_dropdown_item_sub" t-esc="model.model"/>
+                                                            <span class="as_dropdown_item_title" t-out="model.name"/>
+                                                            <span class="as_dropdown_item_sub" t-out="model.model"/>
                                                         </span>
                                                     </div>
                                                 </t>
@@ -1172,7 +1172,7 @@
                                 <t t-foreach="reviewRows" t-as="row" t-key="row.key">
                                     <div class="as_review_item">
                                         <i t-att-class="row.icon + ' as_review_icon'"/>
-                                        <span><strong><t t-esc="row.label"/>:</strong> <t t-esc="row.detail"/></span>
+                                        <span><strong><t t-out="row.label"/>:</strong> <t t-out="row.detail"/></span>
                                     </div>
                                 </t>
                             </t>
@@ -1186,10 +1186,10 @@
 
                         <div class="as_review_warning">
                             <i class="fa fa-exclamation-triangle"/>
-                            <p><t t-esc="this.getReviewWarningText()"/></p>
+                            <p><t t-out="this.getReviewWarningText()"/></p>
                         </div>
 
-                        <button class="as_btn as_btn_outline as_btn_full" t-on-click="saveAsDraft">
+                        <button class="as_btn as_btn_outline as_btn_full" t-on-click="this.saveAsDraft">
                             Save as Draft
                         </button>
                     </t>
@@ -1199,10 +1199,10 @@
                 <!-- Modal footer -->
                 <div class="as_modal_footer">
                     <t t-if="this.state.wizardStep > 1">
-                        <button class="as_btn as_btn_outline" t-on-click="wizardBack">Back</button>
+                        <button class="as_btn as_btn_outline" t-on-click="this.wizardBack">Back</button>
                     </t>
-                    <button class="as_btn as_btn_outline" t-on-click="closeWizard">Cancel</button>
-                    <button class="as_btn as_btn_primary" t-on-click="wizardNext">
+                    <button class="as_btn as_btn_outline" t-on-click="this.closeWizard">Cancel</button>
+                    <button class="as_btn as_btn_primary" t-on-click="this.wizardNext">
                         <t t-if="this.state.wizardStep === 4">
                             <t t-if="this.state.wizardMode === 'edit'">Save Changes</t>
                             <t t-else="">Publish Rule</t>
@@ -1217,24 +1217,24 @@
 
     <!-- ── Delete Confirm Dialog ───────────────────────────────────────────── -->
     <t t-if="this.state.confirmOpen and this.state.confirmRule">
-        <div class="as_confirm_overlay" t-on-click.self="cancelDelete">
+        <div class="as_confirm_overlay" t-on-click.self="this.cancelDelete">
             <div class="as_confirm_dialog">
                 <div class="as_confirm_icon_wrap">
                     <i class="fa fa-trash-o as_confirm_icon"/>
                 </div>
                 <div class="as_confirm_title">Delete Rule?</div>
                 <div class="as_confirm_rule_name">
-                    "<t t-esc="this.state.confirmRule.name"/>"
+                    "<t t-out="this.state.confirmRule.name"/>"
                 </div>
                 <p class="as_confirm_msg">
                     This will permanently remove the rule and all its restrictions.
                     Any hidden menus or access blocks applied by this rule will be lifted after reload.
                 </p>
                 <div class="as_confirm_actions">
-                    <button class="as_btn as_btn_outline as_confirm_cancel" t-on-click="cancelDelete">
+                    <button class="as_btn as_btn_outline as_confirm_cancel" t-on-click="this.cancelDelete">
                         Cancel
                     </button>
-                    <button class="as_btn as_btn_danger" t-on-click="confirmDelete">
+                    <button class="as_btn as_btn_danger" t-on-click="this.confirmDelete">
                         <i class="fa fa-trash-o"/> Delete Rule
                     </button>
                 </div>

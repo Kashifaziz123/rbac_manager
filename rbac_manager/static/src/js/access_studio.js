@@ -1,6 +1,6 @@
 /* @odoo-module */
 
-import {Component, onWillStart, onWillUnmount, useState} from "@odoo/owl";
+import {Component, onWillStart, onWillUnmount, proxy, useProps} from "@odoo/owl";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
@@ -8,13 +8,14 @@ import {browser} from "@web/core/browser/browser";
 
 export class RBACAccessStudio extends Component {
     static template = "rbac.AccessStudio";
+    props = useProps();
 
     setup() {
         super.setup();
         this.notification = useService("notification");
         this.orm = useService("orm");
 
-        this.state = useState({
+        this.state = proxy({
             // List page
             rules: [],
             loading: true,
@@ -1633,7 +1634,7 @@ export class RBACAccessStudio extends Component {
         this.state.wOpenField = '';
         this.state.wOpenButtonModelId = next.length ? next[0].id : null;
         if (next.length) {
-            this.state.wButtonModel = next[0];
+            void this.selectButtonModel(next[0]);
         }
         this.blurActiveInput();
     }
@@ -1704,7 +1705,7 @@ export class RBACAccessStudio extends Component {
         this.state.wOpenField = '';
         this.state.wOpenFilterModelId = next.length ? next[0].id : null;
         if (next.length) {
-            this.state.wFilterModel = next[0];
+            void this.selectFilterModel(next[0]);
         }
         this.blurActiveInput();
     }

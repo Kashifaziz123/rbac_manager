@@ -73,20 +73,20 @@ class ResUsers(models.Model):
     def client_action_view_super_admin(self):
         return {
             'type': 'ir.actions.client',
-            'name': 'Super Admin',
+            'name': 'Manage Access',
             'tag': 'rbac.super_admin',
-            'path': 'view_super_admin',
+            'path': 'manage_access',
             'target': 'self',
         }
 
     @api.model_create_multi
     def create(self, vals_list):
         default_user = self.env.ref('base.default_user', raise_if_not_found=False)
-        if self._context.get('default_name', '') == 'New User Role':
+        if self.env.context.get('default_name', '') == 'New User Role':
             for vals in vals_list:
                 vals.update({'login': vals['name']})
         records = super().create(vals_list)
-        if self._context.get('default_name', '') == 'New User Role':
+        if self.env.context.get('default_name', '') == 'New User Role':
             for record in records:
                 record.group_ids = default_user.sudo().group_ids if default_user else [(5, 0, 0)]
         return records

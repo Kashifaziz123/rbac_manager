@@ -1,6 +1,6 @@
 /* @odoo-module */
 
-import {Component, onMounted, onWillUnmount, useState} from "@odoo/owl";
+import {Component, onMounted, onWillUnmount, proxy, useProps} from "@odoo/owl";
 import {useService} from "@web/core/utils/hooks";
 import {registry} from "@web/core/registry";
 import {session} from "@web/session";
@@ -10,13 +10,14 @@ import {RBACAccessStudio} from "./access_studio";
 export class RBACShell extends Component {
     static template = "rbac.Shell";
     static components = {RBACRolesDirectory, RBACAccessStudio};
+    props = useProps();
 
     setup() {
         super.setup();
         this.action = useService("action");
         this.session = session;
 
-        this.state = useState({
+        this.state = proxy({
             activeSection: 'people',
             activePage:    'roles',
             sidebarOpen:   true,

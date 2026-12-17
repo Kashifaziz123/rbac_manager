@@ -5,16 +5,16 @@
             <div class="header">
                 <div class="user-info">
                     <div class="user-avatar">
-                        <t t-esc="this.getInitials(this.user[0]?.name)"/>
+                        <t t-out="this.getInitials(this.user[0]?.name)"/>
                     </div>
                     <div class="user-details">
                         <h1>Manage Permissions:
-                            <t t-esc="this.user[0]?.name"/>
+                            <t t-out="this.user[0]?.name"/>
                         </h1>
                         <p>
-                            <t t-esc="this.user[0]?.email"/>
+                            <t t-out="this.user[0]?.email"/>
                             • Employee ID:
-                            <t t-esc="this.data?.employee?.barcode || 'N/A'"/>
+                            <t t-out="this.data?.employee?.barcode || 'N/A'"/>
                         </p>
                     </div>
                     <div class="access-level">Permission Manager View</div>
@@ -34,11 +34,11 @@
                         <div class="role-item">
                             <div class="role-info">
                                 <div class="role-icon teacher">
-                                    <t t-esc="role?.name[0]"/>
+                                    <t t-out="role?.name[0]"/>
                                 </div>
                                 <div class="role-details">
                                     <h4>
-                                        <t t-esc="role?.name"/>
+                                        <t t-out="role?.name"/>
                                     </h4>
                                     <p>?? permissions • Assigned ?? months ago</p>
                                 </div>
@@ -63,16 +63,16 @@
                             <div class="role-item available">
                                 <div class="role-info">
                                     <div class="role-icon" style="background: #6681e8;">
-                                        <t t-esc="role?.name[0]"/>
+                                        <t t-out="role?.name[0]"/>
                                     </div>
                                     <div class="role-details">
                                         <h4>
-                                            <t t-esc="role.name"/>
+                                            <t t-out="role.name"/>
                                         </h4>
                                         <p>
-                                            <t t-esc="role.permissions_count"/>
+                                            <t t-out="role.permissions_count"/>
                                             permissions •
-                                            <t t-esc="role.description"/>
+                                            <t t-out="role.description"/>
                                         </p>
                                     </div>
                                 </div>
@@ -124,7 +124,7 @@
                     <div class="form-group">
                         <label>Request Type</label>
                         <select name="type">
-                            <option t-att-value="'grant'" t-att-selected="selected">Extra Permission (Grant)</option>
+                            <option t-att-value="'grant'">Extra Permission (Grant)</option>
                             <option t-att-value="'deny'">Exclusion (Deny)</option>
                         </select>
                     </div>
@@ -133,7 +133,7 @@
                         <div class="permission-search">
                             <span class="search-icon">🔍</span>
                             <input type="text" placeholder="Search for permissions..." id="permissionSearch"
-                                   t-on-keyup="search_permissions"/>
+                                   t-on-keyup="this.search_permissions"/>
                             <div class="permission-suggestions" id="suggestions" style="display: none;">
                             </div>
                         </div>
@@ -149,7 +149,7 @@
 
                     <div style="display: flex; gap: 12px; justify-content: flex-end;">
                         <button type="button" class="btn btn-secondary">Cancel</button>
-                        <button type="button" class="btn btn-primary" t-on-click="submitRecord">📨 Submit
+                        <button type="button" class="btn btn-primary" t-on-click="this.submitRecord">📨 Submit
                             Request
                         </button>
                     </div>

@@ -12,7 +12,7 @@
             <field name="arch" type="xml">
                 <list editable="bottom">
                     <field name="name"/>
-                    <button name="client_action_view_user_permission" type="object" class="p-0" icon="fa-bar-chart pe-1"
+                    <button name="client_action_view_user_permission" type="object" class="p-0" icon="bar_chart"
                             string="Form view"/>
                 </list>
             </field>

@@ -1,15 +1,17 @@
 /* @odoo-module */
 
-import {Component, onMounted, onWillStart, useEffect, useRef, useState} from "@odoo/owl";
+import {Component, onMounted, onWillStart, proxy, signal, useProps} from "@odoo/owl";
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
-import {ensureJQuery} from '@web/core/ensure_jquery';
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
+import {$} from "@rbac_manager/js/dom";
+import {useLayoutEffect} from "@web/owl2/utils";
 
 
 export class RBACUserRoles extends Component {
     static template = "rbac.UserRoles";
+    props = useProps();
 
     setup() {
         super.setup();
@@ -17,17 +19,17 @@ export class RBACUserRoles extends Component {
         this.dialogService  = useService("dialog");
         this.action         = useService("action");
         this.orm            = useService("orm");
-        this.searchInput    = useRef("searchInput");
+        this.searchInput    = signal.ref();
 
         this.record_id = this.props?.action?.context?.active_id;
         this.is_wizard = this.props?.action?.context?.is_wizard;
         this.user = [];
-        this.roleState = useState({ name: '' });
-        this.isNewRole = useState({ value: !!this.props?.action?.context?.is_new_role });
-        this.uiState  = useState({ nameError: false });
+        this.roleState = proxy({ name: '' });
+        this.isNewRole = proxy({ value: !!this.props?.action?.context?.is_new_role });
+        this.uiState  = proxy({ nameError: false });
 
         // All filtering/pagination parameters sent to Python on every fetch.
-        this.filterState = useState({
+        this.filterState = proxy({
             search:      '',
             riskLevels:  [],   // e.g. ['low', 'high'] — empty = no filter
             currentPage: 1,
@@ -35,10 +37,10 @@ export class RBACUserRoles extends Component {
         });
 
         // Pagination metadata returned by Python.
-        this.pageInfo = useState({ total: 0, totalPages: 1 });
+        this.pageInfo = proxy({ total: 0, totalPages: 1 });
 
         // Current page of data (already filtered & paginated by Python).
-        this.categories = useState({});
+        this.categories = proxy({});
 
         // Accumulated user edits: { fieldName: newValue }.
         // Only entries the user actually changed are stored here; no full data clone needed.
@@ -46,14 +48,13 @@ export class RBACUserRoles extends Component {
 
         this._searchTimer = null;
 
-        useEffect(
+        useLayoutEffect(
             () => { this.enabled_inputs_length(); },
             () => [this.categories]
         );
 
         onWillStart(async () => {
             await this.fetch_data();
-            await ensureJQuery();
         });
 
         onMounted(() => { this.enabled_inputs_length(); });
@@ -144,7 +145,7 @@ export class RBACUserRoles extends Component {
     apply_search() {
         clearTimeout(this._searchTimer);
         this._searchTimer = setTimeout(async () => {
-            this.filterState.search = this.searchInput.el?.value || '';
+            this.filterState.search = this.searchInput()?.value || '';
             this.filterState.currentPage = 1;
             await this.fetch_data();
         }, 300);
@@ -282,7 +283,7 @@ export class RBACUserRoles extends Component {
     // ── Reset ─────────────────────────────────────────────────────────────────
 
     reset_data() {
-        if (this.searchInput.el) this.searchInput.el.value = '';
+        if (this.searchInput()) this.searchInput().value = '';
         this.filterState.search      = '';
         this.filterState.riskLevels  = [];
         this.filterState.currentPage = 1;

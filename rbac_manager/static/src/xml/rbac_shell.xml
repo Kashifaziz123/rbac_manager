@@ -8,7 +8,7 @@
             <div class="rsh_icon_strip">
 
                 <!-- Logo / home button -->
-                <div class="rsh_logo" t-on-click="goHome" title="Home">
+                <div class="rsh_logo" t-on-click="this.goHome" title="Home">
                     <i class="fa fa-shield"/>
                 </div>
 
@@ -17,14 +17,14 @@
                     <div t-att-class="'rsh_strip_ico' + (this.isSectionActive(sec.id) ? ' active' : '')"
                          t-on-click="() => this.selectSection(sec.id)">
                         <i t-att-class="'fa ' + sec.icon"/>
-                        <span class="rsh_strip_tooltip"><t t-esc="sec.label"/></span>
+                        <span class="rsh_strip_tooltip"><t t-out="sec.label"/></span>
                     </div>
                 </t>
 
                 <!-- Bottom: user avatar -->
                 <div class="rsh_strip_bottom">
                     <div class="rsh_user_avatar_strip" t-att-title="this.session.name">
-                        <t t-esc="this.userInitials"/>
+                        <t t-out="this.userInitials"/>
                     </div>
                 </div>
             </div>
@@ -43,13 +43,13 @@
                     <t t-foreach="this.navSections" t-as="sec" t-key="sec.id">
                         <div class="rsh_sidebar_section">
                             <div class="rsh_sidebar_section_label">
-                                <t t-esc="sec.sectionLabel"/>
+                                <t t-out="sec.sectionLabel"/>
                             </div>
                             <t t-foreach="sec.items" t-as="item" t-key="item.id">
                                 <div t-att-class="'rsh_sidebar_item' + (this.isPageActive(item.id) ? ' active' : '')"
                                      t-on-click="() => this.selectPage(item)">
                                     <i t-att-class="'fa ' + item.icon"/>
-                                    <span><t t-esc="item.label"/></span>
+                                    <span><t t-out="item.label"/></span>
                                 </div>
                             </t>
                         </div>
@@ -65,7 +65,7 @@
                     <div class="rsh_breadcrumb">
                         <span class="rsh_bc_app">RBAC</span>
                         <i class="fa fa-chevron-right rsh_bc_sep"/>
-                        <span class="rsh_bc_current"><t t-esc="this.currentPageLabel"/></span>
+                        <span class="rsh_bc_current"><t t-out="this.currentPageLabel"/></span>
                     </div>
 
                     <div class="rsh_topbar_search">
@@ -77,9 +77,9 @@
                     <div class="rsh_topbar_right">
                         <div class="rsh_topbar_user">
                             <div class="rsh_user_avatar">
-                                <t t-esc="this.userInitials"/>
+                                <t t-out="this.userInitials"/>
                             </div>
-                            <span class="rsh_user_name"><t t-esc="this.session.name"/></span>
+                            <span class="rsh_user_name"><t t-out="this.session.name"/></span>
                         </div>
                     </div>
                 </div>

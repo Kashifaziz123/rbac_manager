@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+access_request_rbac_permission,access_request_rbac_permission,request.rbac.permission,base.group_user,crud,
+access_rbac_audit,access_rbac_audit,rbac.audit,base.group_user,crud,
+access_rbac_audit_line,access_rbac_audit_line,rbac.audit.line,base.group_user,crud,
+access_rbac_access_rule,access_rbac_access_rule,rbac.access.rule,base.group_system,crud,
+access_permission_user,access_permission_user,res.users,rbac_manager.permission_group_admin,crud,
+access_company_user_edit,access_company_user_edit,res.company,rbac_manager.permission_group_admin,ru,
+access_ir_ui_view_user,access_ir_ui_view_user,ir.ui.view,base.group_user,crud,

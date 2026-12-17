@@ -1,0 +1,90 @@
+/* One button style for every RBAC screen: the blue "New estimate" button of the
+   AutoSuite page headers, and its white bordered sibling for secondary actions.
+   Loaded after the screens' own stylesheets. The theme's colours are used when it
+   is installed, the fallbacks otherwise. */
+:root {
+    --rbac-btn-bg: var(--as-brand, #0F7BBD);
+    --rbac-btn-bg-hover: var(--as-brand-hover, #0D6CA5);
+    --rbac-btn-line: var(--as-line, #e2e8f0);
+    --rbac-btn-surface: var(--as-surface, #fff);
+    --rbac-btn-ink: var(--as-ink-2, #1e293b);
+    --rbac-btn-radius: var(--as-radius, 12px);
+}
+
+/* ── Shape, shared by all of them ── */
+:is(.as_btn, .rq_btn, .rd_btn, .ra_btn, .ud_create_btn, .ud_bulk_btn, .ud_footer_btn, .ud_done,
+    .ud_modal_footer button, .role_template .rp_btn, .rbac_open_btn, .manage_permission .btn,
+    .rbac_super_admin .btn, .user_permission .btn, .rbac_dialog_buttons .modal-footer .btn, .rbac_role_form .o_statusbar_buttons .btn-primary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: var(--rbac-btn-radius);
+    box-shadow: none;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: none;
+}
+
+:is(.as_btn, .rq_btn, .rd_btn, .ud_create_btn, .role_template .rp_btn) > .oi {
+    font-size: 20px;
+}
+
+/* ── Main action ── */
+:is(.as_btn_primary, .rq_btn_primary, .rd_btn_primary, .ud_create_btn, .ud_done,
+    .ud_modal_footer .primary, .role_template .rp_btn_primary, .rbac_open_btn, .manage_permission .btn-primary,
+    .rbac_super_admin .btn-primary, .user_permission .btn-primary, .rbac_dialog.roles_dialog .btn-small.btn-primary, .rbac_dialog_buttons .modal-footer .btn-primary,
+    .rbac_role_form .o_statusbar_buttons .btn-primary) {
+    border-color: var(--rbac-btn-bg);
+    background: var(--rbac-btn-bg);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+        border-color: var(--rbac-btn-bg-hover);
+        background: var(--rbac-btn-bg-hover);
+        box-shadow: none;
+        color: #fff;
+        transform: none;
+    }
+}
+
+/* ── Secondary action ── */
+:is(.as_btn_outline, .rq_btn_secondary, .rd_btn_secondary, .ra_btn, .ud_bulk_btn, .ud_footer_btn,
+    .ud_modal_footer button:not(.primary), .role_template .rp_btn_secondary, .manage_permission .btn-secondary,
+    .rbac_super_admin .btn-secondary, .user-actions .btn-light, .user_permission .btn-light, .rbac_dialog_buttons .modal-footer .btn-secondary) {
+    border-color: var(--rbac-btn-line);
+    background: var(--rbac-btn-surface);
+    color: var(--rbac-btn-ink);
+
+    &:hover:not(:disabled) {
+        border-color: var(--rbac-btn-bg);
+        background: var(--rbac-btn-surface);
+        color: var(--rbac-btn-bg);
+    }
+}
+
+/* ── Compact ones inside rows and cards ── */
+:is(.manage_permission .btn.btn-small, .rbac_super_admin .btn.btn-small, .rbac_dialog.roles_dialog .btn-small,
+    .ud_inline_btn, .rbac_open_btn) {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ud_inline_btn:not(.ghost) {
+    color: var(--rbac-btn-bg);
+}
+
+:is(.as_btn, .rq_btn, .rd_btn, .ud_done, .ud_footer_btn, .ud_modal_footer button,
+    .rbac_dialog_buttons .modal-footer .btn):disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}

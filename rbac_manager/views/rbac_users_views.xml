@@ -3,5 +3,6 @@
     <record id="act_client_rbac_users_directory" model="ir.actions.client">
         <field name="name">Users</field>
         <field name="tag">rbac.users_directory</field>
+        <field name="path">rbac_users</field>
     </record>
 </odoo>
