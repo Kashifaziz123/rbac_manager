@@ -426,7 +426,12 @@ export class RBACSuperAdmin extends Component {
         var risk_filter = $('.permissions-filters');
         risk_filter.find('.filter-tab').removeClass('active');
         $(ev).addClass('active');
-        this.apply_search();
+        const cls = ev.classList;
+        const mode = cls.contains('granted') ? 'granted'
+            : cls.contains('denied') ? 'denied'
+            : cls.contains('high_risk') ? 'high'
+            : cls.contains('overrides') ? 'overrides' : 'all';
+        this.apply_search(mode);
     }
 
     toggle_category_section(ev) {
@@ -650,6 +655,11 @@ export class RBACSuperAdmin extends Component {
     getInitials(text) {
         const words = text?.trim().split(/\s+/) || ['', ''];
         return words[1] ? words[0][0] + words[1][0] : words[0].slice(0, 2);
+    }
+    hasPhoto() {
+        // Odoo's generated default avatar is SVG, which a data:image/png URI cannot show
+        const img = this.user?.[0]?.image_1920;
+        return !!img && !img.startsWith('PD94bWwg') && !img.startsWith('PHN2Zz');
     }
     async uploadImage() {
     const userId = this.user?.[0]?.id;

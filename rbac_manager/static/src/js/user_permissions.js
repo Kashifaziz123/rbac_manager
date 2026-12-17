@@ -464,6 +464,11 @@ export class RBACUserPermissions extends Component {
         const words = text?.trim().split(/\s+/) || ['', ''];
         return words[1] ? words[0][0] + words[1][0] : words[0].slice(0, 2);
     }
+    hasPhoto() {
+        // Odoo's generated default avatar is SVG, which a data:image/png URI cannot show
+        const img = this.user?.[0]?.image_1920;
+        return !!img && !img.startsWith('PD94bWwg') && !img.startsWith('PHN2Zz');
+    }
 }
 
 registry.category("actions").add("rbac.user_permission", RBACUserPermissions);

@@ -18,6 +18,7 @@ class RBACAuditExportController(http.Controller):
 
     @http.route('/rbac/audit/export', type='http', auth='user')
     def export_audit_logs(self, **kwargs):
+        request.env['res.users']._rbac_require_admin()
         export_format = (kwargs.get('format') or 'csv').lower()
         user_id = kwargs.get('user_id')
         admin_id = kwargs.get('admin_id')
