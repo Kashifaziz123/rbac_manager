@@ -30,6 +30,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_filtered_audit_logs(self, filters):
+        self.env['res.users']._rbac_require_admin()
         domain = []
         if filters.get('user_id'):
             domain.append(('user_uid', '=', int(filters['user_id'])))
@@ -53,6 +54,7 @@ class RbacModel(models.Model):
     @api.model
     def get_audit_filter_data(self):
         """Fetch static dropdown filter data once (optimized with read_group)."""
+        self.env['res.users']._rbac_require_admin()
         try:
             Audit = self.env["rbac.audit"].sudo()
 
@@ -85,6 +87,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_paginated_audit_logs(self, filters):
+        self.env['res.users']._rbac_require_admin()
         try:
             page = int(filters.get("page", 1))
             limit = int(filters.get("limit", 10))
@@ -125,7 +128,7 @@ class RbacModel(models.Model):
                         x.create_date.strftime(DEFAULT_SERVER_TIME_FORMAT),
                     ],
                     "create_uid": [x.create_uid.name, x.create_uid.email, x.create_uid.id],
-                    "user_uid": [x.user_uid.name, x.user_uid.email, x.user_uid.id],
+                    "user_uid": [x.user_uid.name or '-', x.user_uid.email or '-', x.user_uid.id or False],
                     "method": x.method,
                     "action": action_type,
                     "ip_address": x.ip_address,
@@ -174,37 +177,74 @@ class RbacModel(models.Model):
         Returns filtered permission structure based on the mode:
         all, granted, denied, high, overrides
         """
-        user = self.env['res.users'].browse(user_id)
+        self.env['res.users']._rbac_require_admin()
         base_data = self.get_rbac_super_admin_json(user_id)
+        categories = base_data.get('all_categories') or {}
+        group_sources = self.env['res.users'].browse(user_id)._get_group_sources()
+        filtered = self._filter_permission_categories(categories, group_sources, mode)
 
-        # Apply same filters as JS had
-        if mode == 'granted':
-            filtered = {k: v for k, v in base_data['all_categories'].items()
-                        if v.get('value') not in [False, None]}
-        elif mode == 'denied':
-            filtered = {k: v for k, v in base_data['all_categories'].items()
-                        if v.get('value') is False}
-        elif mode == 'high':
-            filtered = {k: v for k, v in base_data['all_categories'].items()
-                        if v.get('group', {}).get('risk_level') == 'high'}
-        elif mode == 'overrides':
-            # example: direct_add or excluded
-            filtered = {k: v for k, v in base_data['all_categories'].items()
-                        if base_data['group_sources'].get(k) in ['direct_add', 'excluded']}
-        else:
-            filtered = base_data['all_categories']
-
-        # also compute total counts once, server-side
-        totals = {
-            'all_groups_count': sum(len(x.get('groups', [])) for x in filtered.values()),
-            'is_granted': sum(1 for x in filtered.values() if x.get('value')),
-            'is_denied': sum(1 for x in filtered.values() if x.get('value') is False),
-            'is_high_risk': sum(1 for x in filtered.values() if x.get('group', {}).get('risk_level') == 'high'),
-        }
+        # counts for every filter tab, independent of the active mode
+        totals = {k: base_data.get(k, 0) for k in self._permission_total_keys()}
 
         return {
             'filtered': filtered,
             'totals': totals,
+        }
+
+    def _permission_total_keys(self):
+        return ('all_groups_count', 'is_granted', 'is_denied', 'is_high_risk', 'is_overrides')
+
+    def _filter_permission_categories(self, categories, group_sources, mode):
+        """Filter the nested {app: {field: entry}} permission structure (same rules as the 19 JS)."""
+        if mode not in ('granted', 'denied', 'high', 'overrides'):
+            return categories
+
+        def has_override(group_id):
+            src = group_sources.get(str(group_id)) or []
+            return 'direct_add' in src or 'excluded' in src
+
+        def pick(sv):
+            groups = sv.get('groups') or []
+            has_multi = sv.get('values') is not False
+            if mode == 'high':
+                if (sv.get('group') or {}).get('risk_level') == 'high':
+                    return sv
+                hi = [g for g in groups if g.get('risk_level') == 'high']
+                return dict(sv, groups=hi) if hi else None
+            if mode in ('granted', 'denied'):
+                want = mode == 'granted'
+                if has_multi and groups:
+                    allowed = set(sv.get('values') or [])
+                    keep = [g for g in groups if (g['id'] in allowed) == want]
+                    return dict(sv, groups=keep) if keep else None
+                return sv if (sv.get('value') is not False) == want else None
+            if has_multi and groups:  # overrides
+                keep = [g for g in groups if has_override(g['id'])]
+                return dict(sv, groups=keep) if keep else None
+            return sv if has_override((sv.get('group') or {}).get('id')) else None
+
+        out = {}
+        for main, bucket in categories.items():
+            for sub, sv in bucket.items():
+                kept = pick(sv)
+                if kept:
+                    out.setdefault(main, {})[sub] = kept
+        return out
+
+    def _permission_totals(self, categories, group_sources):
+        def count(cats):
+            return sum(len(sv.get('groups') or []) or 1
+                       for bucket in cats.values() for sv in bucket.values())
+
+        def filtered_count(mode):
+            return count(self._filter_permission_categories(categories, group_sources, mode))
+
+        return {
+            'all_groups_count': count(categories),
+            'is_granted': filtered_count('granted'),
+            'is_denied': filtered_count('denied'),
+            'is_high_risk': filtered_count('high'),
+            'is_overrides': filtered_count('overrides'),
         }
 
     def _get_time_passed(self, dt, now=None):
@@ -253,6 +293,7 @@ class RbacModel(models.Model):
 
     @api.model
     def clone_users_list(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         ret_list = []
         try:
             users = self.env['res.users'].search(
@@ -269,6 +310,7 @@ class RbacModel(models.Model):
 
     @api.model
     def export_permissions_csv(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         context = dict(self._context)
         context.update({
             "params": {"action": "super_admin", "actionStack": [{"action": "super_admin"}]}
@@ -291,6 +333,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_role_templates(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             categories_groups_json = self.env['res.groups'].get_categories_groups_json(user_id)
 
@@ -315,6 +358,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_user_permissions_json(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             groups = self_user.sudo().groups_id
@@ -383,6 +427,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_manage_permissions_json(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             return {
@@ -424,6 +469,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_rbac_super_admin_json(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             groups = self_user.sudo().groups_id
@@ -449,6 +495,7 @@ class RbacModel(models.Model):
                     } for user in self_user.role_user_ids
                 ],
                 'all_categories': categories,
+                **self._permission_totals(categories, self_user._get_group_sources()),
                 'employee': self._get_employee(),
                 'error': False,
                 'group_sources': self_user.group_sources,
@@ -478,6 +525,7 @@ class RbacModel(models.Model):
 
     @api.model
     def clone_groups_from_user(self, user_id, clone_user_id):
+        self.env['res.users']._rbac_require_admin()
         try:
             user = self.env['res.users'].browse([user_id])
             clone_user_id = self.env['res.users'].browse(clone_user_id)
@@ -489,6 +537,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_initial_rbac_audit(self):
+        self.env['res.users']._rbac_require_admin()
         try:
             logs = []
             actions = set()
@@ -504,7 +553,7 @@ class RbacModel(models.Model):
                     'create_date': [x.create_date.strftime(DEFAULT_SERVER_DATE_FORMAT),
                                     x.create_date.strftime(DEFAULT_SERVER_TIME_FORMAT)],
                     'create_uid': [x.create_uid.name, x.create_uid.email,x.create_uid.id],
-                    'user_uid': [x.user_uid.name, x.user_uid.email, x.user_uid.id],
+                    'user_uid': [x.user_uid.name or '-', x.user_uid.email or '-', x.user_uid.id or False],
                     'method': x.method,
                     'action': action_type,
                     'ip_address': x.ip_address,
@@ -548,6 +597,7 @@ class RbacModel(models.Model):
     @api.model
     def get_recent_audit_changes(self, user_id, limit=10, offset=0):
         """Paginated audit logs with total count for 'Load More' button."""
+        self.env['res.users']._rbac_require_admin()
         try:
             import pytz
             from datetime import datetime, timedelta

@@ -57,7 +57,7 @@
                 <div class="user-inline-card">
                     <div class="user-left">
                         <div class="user-avatar-wrapper">
-                            <t t-if="this.user[0]?.image_1920">
+                            <t t-if="this.hasPhoto()">
                                 <div class="user-avatar has-image">
                                     <img t-att-src="'data:image/png;base64,' + this.user[0].image_1920"
                                          alt="User Avatar" class="avatar-img"/>
