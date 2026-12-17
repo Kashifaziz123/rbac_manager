@@ -1,6 +1,6 @@
 /* @odoo-module */
 
-import {Component, onWillStart, proxy, t, useProps} from "@odoo/owl";
+import {Component, onMounted, onWillStart, onWillUnmount, proxy, t, useProps} from "@odoo/owl";
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
 import {Dialog} from "@web/core/dialog/dialog";
 import {download} from "@web/core/network/download";
@@ -88,6 +88,26 @@ export class RBACManageAccess extends Component {
             opsMenu: false,
         });
         onWillStart(() => this.load());
+        // one menu at a time: a click anywhere else (also on the Actions dropdown) closes Access Operations
+        this._onDocClick = (ev) => {
+            if (this.state.opsMenu && !ev.target.closest(".rbac_ma .ma_drop")) {
+                this.state.opsMenu = false;
+            }
+        };
+        this._onKeydown = (ev) => {
+            if (ev.key === "Escape") {
+                this.state.opsMenu = false;
+                this.state.roleMenu = false;
+            }
+        };
+        onMounted(() => {
+            document.addEventListener("click", this._onDocClick, true);
+            document.addEventListener("keydown", this._onKeydown);
+        });
+        onWillUnmount(() => {
+            document.removeEventListener("click", this._onDocClick, true);
+            document.removeEventListener("keydown", this._onKeydown);
+        });
     }
 
     // ------------------------------------------------------------------ data
@@ -228,6 +248,12 @@ export class RBACManageAccess extends Component {
         });
     }
 
+    /** Same preview as the old screen: the role form in a dialog. */
+    async viewRole(role) {
+        const view = await this.orm.call("res.users", "client_action_view_user_role", [this.userId]);
+        this.action.doAction({...view, target: "new", context: {active_id: role.id, is_wizard: true}});
+    }
+
     rolePeriod(role) {
         this.dialog.add(RBACGrantDialog, {
             title: _t("Change Access Period"),
@@ -305,6 +331,19 @@ export class RBACManageAccess extends Component {
             cancelLabel: _t("Cancel"),
             confirm: () => this.run(() => this.orm.call("res.users", "add_direct_group_exclusions", [this.userId], {group_id: p.id}),
                 _t("%s excluded.", p.full_name)),
+            cancel: () => {},
+        });
+    }
+
+    removeInitial(p) {
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Remove base permission"),
+            body: _t("Remove %s as a base permission of %s? The user keeps it only if a role or an extra gives it.", p.full_name, this.userName),
+            confirmLabel: _t("Remove"),
+            confirmClass: "btn-danger",
+            cancelLabel: _t("Cancel"),
+            confirm: () => this.run(() => this.orm.call("res.users", "remove_initial_group", [this.userId], {group_id: p.id}),
+                _t("%s removed.", p.full_name)),
             cancel: () => {},
         });
     }

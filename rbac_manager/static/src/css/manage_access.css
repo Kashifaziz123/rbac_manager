@@ -68,6 +68,7 @@
 .rbac_ma .ma_role_name { font-weight: 500; }
 .rbac_ma .ma_role_meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--ma-muted); font-size: 12.5px; }
 .rbac_ma .ma_role_acts { margin-left: auto; display: inline-flex; }
+.rbac_ma .ma_role_acts_more { margin-left: 0; }
 .rbac_ma .ma_add { margin-top: 12px; }
 .rbac_ma .ma_combo { position: relative; }
 .rbac_ma .ma_combo_menu { left: 0; right: 0; max-height: 260px; overflow: auto; }
@@ -110,6 +111,8 @@
 .rbac_ma .ma_pill { border: 1px solid #d1d5db; background: #fff; border-radius: 6px; padding: 4px 10px; font-size: 12.5px;
     font-weight: 500; color: #374151; margin-left: 6px; }
 .rbac_ma .ma_pill:hover { border-color: var(--ma-primary); color: var(--ma-primary); }
+.rbac_ma .ma_pill_x { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+.rbac_ma .ma_pill_x:hover { border-color: #b91c1c; color: #991b1b; }
 .rbac_ma .ma_pill.on_extra { background: var(--ma-primary); border-color: var(--ma-primary); color: #fff; }
 .rbac_ma .ma_pill.on_excl { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 

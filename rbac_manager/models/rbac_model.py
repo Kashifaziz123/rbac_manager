@@ -385,6 +385,7 @@ class RbacModel(models.Model):
                 'risk': group.risk_level or 'low',
                 'state': state,
                 'extra': group in extras,
+                'initial': 'initial' in group_sources,
                 'source': source,
                 'expires_on': (end_dates['extra'].get(group.id) if group in extras
                                else end_dates['exclude'].get(group.id) if group in excluded else False),

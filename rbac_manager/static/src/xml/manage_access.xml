@@ -2,7 +2,7 @@
 <templates id="template">
 
     <t t-name="rbac.ManageAccess">
-        <div class="rbac_ma o_action" t-if="this.state.data">
+        <div class="rbac_ma" t-if="this.state.data">
             <t t-set="d" t-value="this.state.data"/>
             <t t-set="v" t-value="this.viewer"/>
 
@@ -57,7 +57,10 @@
                                     <span><t t-out="role.count"/> permissions</span>
                                     <span t-att-class="'ma_chip ' + (role.expires_on ? 'ma_c_amber' : 'ma_c_gray')" t-out="this.endLabel(role.expires_on)"/>
                                     <span t-if="role.critical" class="ma_chip ma_c_violet">Critical</span>
-                                    <span class="ma_role_acts" t-if="this.canAssign(role)">
+                                    <span class="ma_role_acts">
+                                        <button t-if="v.is_admin" type="button" class="ma_link" t-on-click="() => this.viewRole(role)">View</button>
+                                    </span>
+                                    <span class="ma_role_acts ma_role_acts_more" t-if="this.canAssign(role)">
                                         <button type="button" class="ma_link" t-on-click="() => this.rolePeriod(role)">Period</button>
                                         <button type="button" class="ma_link ma_link_danger" t-on-click="() => this.removeRole(role)">Remove</button>
                                     </span>
@@ -156,14 +159,17 @@
                                         </td>
                                         <td class="ma_act">
                                             <t t-if="v.is_admin">
+                                                <!-- same rules as the old screen: remove what is there, add only what is missing -->
                                                 <button t-if="p.extra" type="button" class="ma_link" t-on-click="() => this.extraPeriod(p)">Period</button>
-                                                <button type="button" t-att-class="'ma_pill' + (p.extra ? ' on_extra' : '')"
-                                                        t-att-aria-pressed="p.extra ? 'true' : 'false'"
-                                                        t-att-title="p.extra ? 'Remove the extra permission' : 'Give as an extra permission'"
+                                                <button t-if="p.initial" type="button" class="ma_pill ma_pill_x" title="Remove this base permission"
+                                                        t-on-click="() => this.removeInitial(p)">✗ Base</button>
+                                                <button t-if="p.extra" type="button" class="ma_pill ma_pill_x" title="Remove the extra permission"
+                                                        t-on-click="() => this.toggleExtra(p)">✗ Extra</button>
+                                                <button t-if="p.state === 'excluded'" type="button" class="ma_pill ma_pill_x" title="Remove the exclusion"
+                                                        t-on-click="() => this.toggleExclude(p)">✗ Exclude</button>
+                                                <button t-if="p.state !== 'granted'" type="button" class="ma_pill" title="Give as an extra permission"
                                                         t-on-click="() => this.toggleExtra(p)">+ Extra</button>
-                                                <button type="button" t-att-class="'ma_pill' + (p.state === 'excluded' ? ' on_excl' : '')"
-                                                        t-att-aria-pressed="p.state === 'excluded' ? 'true' : 'false'"
-                                                        t-att-title="p.state === 'excluded' ? 'Remove the exclusion' : 'Exclude for this user'"
+                                                <button t-if="p.state !== 'excluded'" type="button" class="ma_pill" title="Exclude for this user, even if a role gives it"
                                                         t-on-click="() => this.toggleExclude(p)">+ Exclude</button>
                                             </t>
                                             <t t-else="">
