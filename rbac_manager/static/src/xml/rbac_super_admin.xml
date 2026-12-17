@@ -93,7 +93,7 @@
                             </p>
                         </div>
                         <div class="access-level">
-                            👑 Super Admin Access
+                            👑 Super Admin View
                         </div>
                     </div>
                 </div>
@@ -143,7 +143,7 @@
                                     <h4>
                                         <t t-esc="role?.name"/>
                                     </h4>
-                                    <p>?? permissions • Assigned ?? months ago</p>
+                                    <p><t t-out="role?.permissions_count or 0"/> permissions<t t-if="role?.description"> • <t t-out="role.description"/></t></p>
                                 </div>
                             </div>
                             <div class="role-actions">
