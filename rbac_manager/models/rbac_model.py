@@ -80,6 +80,7 @@ class RbacModel(models.Model):
 
     @api.model
     def clone_users_list(self, user_id):
+        self.env['res.users']._rbac_require_admin()
         ret_list = []
         try:
             users = self.env['res.users'].search(
@@ -101,6 +102,7 @@ class RbacModel(models.Model):
 
     @api.model
     def export_permissions_csv(self, user_id):
+        self.env['res.users']._rbac_require_manager()
         context = dict(self.env.context)
         context.update({
             "params": {"action": "super_admin", "actionStack": [{"action": "super_admin"}]}
@@ -139,6 +141,7 @@ class RbacModel(models.Model):
             'total_pages': int,
         }
         """
+        self.env['res.users']._rbac_require_manager()
         try:
             if risk_levels is None:
                 risk_levels = []
@@ -190,6 +193,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_user_permissions_json(self, user_id):
+        self.env['res.users']._rbac_require_manager()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             groups = self_user.sudo().group_ids
@@ -258,6 +262,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_manage_permissions_json(self, user_id):
+        self.env['res.users']._rbac_require_manager()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             return {
@@ -297,8 +302,138 @@ class RbacModel(models.Model):
                 'permissions': {'deny': [], 'grant': []},
             }
 
+    # ------------------------------------------------------------------
+    # Manage Access page (administrators and Permission Managers)
+    # ------------------------------------------------------------------
+    _RBAC_USER_TYPE_GROUPS = ('base.group_user', 'base.group_portal', 'base.group_public')
+
+    @api.model
+    def get_manage_access_data(self, user_id):
+        """Everything the Manage Access page shows for one user, and what the viewer may do."""
+        Users = self.env['res.users']
+        Users._rbac_require_manager()
+        viewer = Users.rbac_viewer_rights()
+        user = Users.with_context(active_test=False).sudo().browse(int(user_id))
+        if not user.exists() or user.is_user_role:
+            raise exceptions.UserError(_("This user does not exist any more."))
+
+        end_dates = self.env['rbac.temporary.access']._end_dates(user)
+        try:
+            sources = json.loads(user.group_sources or '{}')
+        except (TypeError, ValueError):
+            sources = {}
+        all_roles = Users.with_context(active_test=False).sudo().search(
+            [('active', '=', False), ('is_user_role', '=', True)], order='name')
+        role_names = {role.id: role.name for role in all_roles}
+
+        def role_payload(role):
+            return {
+                'id': role.id,
+                'name': role.name or '',
+                'description': role.description or '',
+                'count': len(role.group_ids),
+                'critical': role._rbac_role_is_critical(),
+                'expires_on': end_dates['role'].get(role.id, False),
+            }
+
+        # what the viewer may change on this user
+        is_self = user.id == self.env.uid
+        protected = user._rbac_is_protected_account()
+        can_change_roles = viewer['is_admin'] or (viewer['is_manager'] and not is_self and not protected)
+        if viewer['is_admin']:
+            roles_note = ''
+        elif is_self:
+            roles_note = _("You cannot change your own roles.")
+        elif protected:
+            roles_note = _("Only an administrator can change the roles of %s.", user.name)
+        else:
+            roles_note = _("You can assign and remove roles directly. Roles with critical permissions need an administrator.")
+
+        pending = {}
+        for req in self.env['request.rbac.permission'].sudo().search(
+                [('user_id', '=', user.id), ('state', '=', 'pending')]):
+            pending[req.group_id.id] = req.type or 'grant'
+
+        hidden = self.env['res.groups']
+        for xmlid in self._RBAC_USER_TYPE_GROUPS:
+            hidden |= self.env.ref(xmlid, raise_if_not_found=False) or self.env['res.groups']
+        groups = self.env['res.groups'].sudo().search([('id', 'not in', hidden.ids)])
+        effective, extras, excluded = user.all_group_ids, user.direct_group_additions, user.direct_group_exclusions
+
+        apps = {}
+        for group in groups:
+            group_sources = sources.get(str(group.id), [])
+            if group in excluded:
+                state, source = 'excluded', _('Excluded')
+            elif group in effective:
+                state = 'granted'
+                labels = [_('Role: %s', role_names.get(int(src[5:]), '?'))
+                          for src in group_sources if src.startswith('role_') and src[5:].isdigit()]
+                if group in extras:
+                    labels.insert(0, _('Extra'))
+                if 'initial' in group_sources and not labels:
+                    labels.append(_('Initial access'))
+                source = ', '.join(labels) or _('Included in another permission')
+            else:
+                state, source = 'not', ''
+            app = group.privilege_id.name if group.privilege_id else _('Other')
+            apps.setdefault(app, []).append({
+                'id': group.id,
+                'name': group.name or '',
+                'full_name': group.full_name or group.name or '',
+                'description': group.comment or '',
+                'risk': group.risk_level or 'low',
+                'state': state,
+                'extra': group in extras,
+                'source': source,
+                'expires_on': (end_dates['extra'].get(group.id) if group in extras
+                               else end_dates['exclude'].get(group.id) if group in excluded else False),
+                'pending': pending.get(group.id, False),
+                # groups the user also loses when this one is excluded
+                'leads_to_loss': [g.full_name for g in (group.all_implied_by_ids & effective) - group][:8],
+            })
+        risk_order = {'low': 0, 'medium': 1, 'high': 2, 'critical': 3}
+        app_list = [{
+            'name': name,
+            'permissions': sorted(perms, key=lambda p: (risk_order.get(p['risk'], 0), p['name'])),
+            'granted': sum(1 for p in perms if p['state'] == 'granted'),
+        } for name, perms in apps.items()]
+        app_list.sort(key=lambda a: (a['name'] == _('Other'), -a['granted'], a['name']))
+
+        card = self._rbac_user_card(user)
+        recent = self.get_recent_audit_changes(user.id, 6, 0)
+        return {
+            'user': {
+                'id': user.id,
+                'name': user.name or '',
+                'email': user.email or user.login or '',
+                'department': card['department'],
+                'status': card['status'],
+                'status_help': card['status_help'],
+                'user_type': self._get_user_type(user) or '',
+            },
+            'viewer': dict(viewer, is_self=is_self, can_change_roles=can_change_roles, roles_note=roles_note),
+            'stats': {
+                'roles': len(user.role_user_ids),
+                'permissions': sum(a['granted'] for a in app_list),
+                'extra': len(extras),
+                'excluded': len(excluded),
+                'rules': len(card['rules']),
+                'pending': len(pending),
+            },
+            'roles': {
+                'assigned': [role_payload(role) for role in user.role_user_ids.sorted('name')],
+                'available': [role_payload(role) for role in all_roles - user.role_user_ids],
+            },
+            'apps': app_list,
+            'rules': card['rules'],
+            'recent': recent.get('records', []) if not recent.get('error') else [],
+            'recent_total': recent.get('total_count', 0),
+        }
+
     @api.model
     def get_rbac_super_admin_json(self, user_id):
+        self.env['res.users']._rbac_require_manager()
         try:
             self_user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             groups = self_user.sudo().group_ids
@@ -359,6 +494,7 @@ class RbacModel(models.Model):
     @api.model
     def get_recent_audit_changes(self, user_id, limit=10, offset=0):
         """Paginated recent audit logs for a specific user (last 30 days)."""
+        self.env['res.users']._rbac_require_manager()
         try:
             import pytz
             from datetime import timedelta
@@ -419,6 +555,7 @@ class RbacModel(models.Model):
     @api.model
     def get_rbac_user_recent_activity(self, user_id, limit=15, offset=0):
         """Return recent permission, role, and rule activity related to a user."""
+        self.env['res.users']._rbac_require_manager()
         try:
             import ast
             import pytz
@@ -1046,6 +1183,7 @@ class RbacModel(models.Model):
     @api.model
     def get_rbac_users_directory(self):
         """Return data for the RBAC Users screen."""
+        self.env['res.users']._rbac_require_manager()
         users = self.env['res.users'].with_context(active_test=False).sudo().search([
             ('is_user_role', '=', False),
             ('active', '=', True),
@@ -1098,6 +1236,7 @@ class RbacModel(models.Model):
     @api.model
     def create_rbac_user_from_directory(self, values):
         """Create a normal Odoo user from the custom RBAC Users drawer."""
+        self.env['res.users']._rbac_require_admin()
         values = values or {}
         name = (values.get('name') or '').strip()
         login = (values.get('login') or values.get('email') or '').strip()
@@ -1163,6 +1302,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_rbac_user_card(self, user_id):
+        self.env['res.users']._rbac_require_manager()
         user = self.env['res.users'].with_context(active_test=False).sudo().browse(user_id)
         if not (user.exists() and not user.is_user_role and user.active):
             return {}
@@ -1171,6 +1311,7 @@ class RbacModel(models.Model):
     @api.model
     def get_rbac_settings(self):
         """Return persisted RBAC settings for the Settings client action."""
+        self.env['res.users']._rbac_require_admin()
         params = self.env['ir.config_parameter'].sudo()
         timeout = params.get_str('rbac_manager.default_approval_timeout', '48')
         auto_expire = params.get_str('rbac_manager.auto_expire_temporary_extras', '1') == '1'
@@ -1188,6 +1329,7 @@ class RbacModel(models.Model):
     @api.model
     def set_rbac_settings(self, values):
         """Persist RBAC settings from the Settings client action."""
+        self.env['res.users']._rbac_require_admin()
         params = self.env['ir.config_parameter'].sudo()
         timeout = str(values.get('default_approval_timeout') or '48')
         if timeout not in {'24', '48', '72', '168'}:
@@ -1205,6 +1347,7 @@ class RbacModel(models.Model):
     @api.model
     def get_roles_directory(self):
         """Return all role templates with summary data and the full group catalogue."""
+        self.env['res.users']._rbac_require_manager()
         roles = self.env['res.users'].with_context(active_test=False).sudo().search(
             [('is_user_role', '=', True), ('active', '=', False)], order='name'
         )
@@ -1278,6 +1421,7 @@ class RbacModel(models.Model):
     @api.model
     def get_rbac_role_recent_activity(self, role_id, limit=15, offset=0):
         """Return recent role permission changes and user assignment activity."""
+        self.env['res.users']._rbac_require_admin()
         try:
             import pytz
 
@@ -1423,6 +1567,7 @@ class RbacModel(models.Model):
     @api.model
     def update_role_from_directory(self, role_id, name, description, group_ids, user_ids=None):
         """Update a role template and synchronize assigned regular users."""
+        self.env['res.users']._rbac_require_admin()
         role = self.env['res.users'].with_context(active_test=False).sudo().browse(role_id)
         if not (role.exists() and role.is_user_role and not role.active):
             return False
@@ -1461,6 +1606,7 @@ class RbacModel(models.Model):
     @api.model
     def create_role_from_directory(self, name, description, group_ids, user_ids=None):
         """Create a new role template from the Roles Directory modal."""
+        self.env['res.users']._rbac_require_admin()
         import uuid as _uuid
         unique_login = 'role_template_%s' % _uuid.uuid4().hex[:10]
         new_role = self.env['res.users'].with_context(
@@ -1496,6 +1642,7 @@ class RbacModel(models.Model):
     @api.model
     def delete_role_from_directory(self, role_id):
         """Delete a role template and its orphan partner."""
+        self.env['res.users']._rbac_require_admin()
         role = self.env['res.users'].with_context(active_test=False).sudo().browse(role_id)
         if not (role.exists() and role.is_user_role and not role.active):
             return False
@@ -1509,6 +1656,7 @@ class RbacModel(models.Model):
     @api.model
     def get_access_studio_data(self):
         """Return lists for Access Studio wizard dropdowns and the rules list."""
+        self.env['res.users']._rbac_require_admin()
         roles = self.env['res.users'].with_context(active_test=False).sudo().search(
             [('is_user_role', '=', True), ('active', '=', False)], order='name'
         )
@@ -1546,6 +1694,7 @@ class RbacModel(models.Model):
     @api.model
     def get_access_studio_model_fields(self, model_id):
         """Return field choices for a selected Access Studio model."""
+        self.env['res.users']._rbac_require_admin()
         model = self.env['ir.model'].sudo().browse(model_id).exists()
         if not model:
             return []
@@ -1564,6 +1713,7 @@ class RbacModel(models.Model):
     @api.model
     def get_access_studio_view_nodes(self, model_id):
         """Return button/tab/link choices discovered from model views."""
+        self.env['res.users']._rbac_require_admin()
         model = self.env['ir.model'].sudo().browse(model_id).exists()
         if not model or model.model not in self.env:
             return []
@@ -1640,6 +1790,7 @@ class RbacModel(models.Model):
     @api.model
     def get_access_studio_search_nodes(self, model_id):
         """Return filter and group-by choices discovered from model search views."""
+        self.env['res.users']._rbac_require_admin()
         model = self.env['ir.model'].sudo().browse(model_id).exists()
         if not model or model.model not in self.env:
             return []
@@ -1769,6 +1920,7 @@ class RbacModel(models.Model):
     @api.model
     def save_access_studio_rule(self, values):
         """Create or update an Access Studio rule from the custom wizard."""
+        self.env['res.users']._rbac_require_admin()
         rule_id = values.get('id')
         audience = values.get('audience_detail') or {}
         impact = values.get('impact') or []
@@ -1807,6 +1959,7 @@ class RbacModel(models.Model):
     @api.model
     def toggle_access_rule_status(self, rule_id):
         """Toggle active/inactive on an Access Studio rule and clear the menu cache."""
+        self.env['res.users']._rbac_require_admin()
         rule = self.env['rbac.access.rule'].with_context(
             active_test=False,
             rbac_access_rule_audit_skip=True,
@@ -1821,6 +1974,7 @@ class RbacModel(models.Model):
     @api.model
     def delete_access_rule(self, rule_id):
         """Delete an Access Studio rule."""
+        self.env['res.users']._rbac_require_admin()
         rule = self.env['rbac.access.rule'].with_context(
             active_test=False,
             rbac_access_rule_audit_skip=True,
@@ -1894,6 +2048,7 @@ class RbacModel(models.Model):
 
         What that user has only temporarily is not copied, nor what is blocked for this user.
         """
+        self.env['res.users']._rbac_require_admin()
         try:
             user = self.env['res.users'].with_context(active_test=False).browse([user_id])
             clone_user = self.env['res.users'].with_context(active_test=False).browse(clone_user_id)
@@ -1918,6 +2073,7 @@ class RbacModel(models.Model):
 
     @api.model
     def get_initial_rbac_audit(self):
+        self.env['res.users']._rbac_require_admin()
         try:
             logs = []
             actions = set()

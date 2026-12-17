@@ -183,9 +183,85 @@ class ResUsers(models.Model):
                 group_ids.append(group_id)
         return self.env['res.groups'].browse(group_ids).exists()
 
+    # ------------------------------------------------------------------
+    # Who may change access
+    #   administrator (Settings): everything
+    #   Permission Manager: assigns and removes roles of other users; extra permissions and
+    #   exclusions only through a permission request that an administrator approves
+    # ------------------------------------------------------------------
+    @api.model
+    def _rbac_is_admin(self):
+        return self.env.su or self.env.user.has_group('base.group_system')
+
+    @api.model
+    def _rbac_is_manager(self):
+        return self._rbac_is_admin() or self.env.user.has_group('rbac_manager.permission_group_admin')
+
+    @api.model
+    def _rbac_require_admin(self, message=None):
+        if not self._rbac_is_admin():
+            raise exceptions.AccessError(message or _("Only an administrator can do this."))
+
+    @api.model
+    def _rbac_require_admin_for_direct(self):
+        self._rbac_require_admin(_(
+            "Only an administrator can change extra permissions and exclusions. "
+            "Send a permission request instead."))
+
+    @api.model
+    def _rbac_require_manager(self):
+        if not self._rbac_is_manager():
+            raise exceptions.AccessError(_("Only administrators and Permission Managers can do this."))
+
+    def _rbac_role_is_critical(self):
+        """True when the role gives a critical permission (Settings, Access Rights...)."""
+        groups = self.sudo().with_context(active_test=False).mapped('all_group_ids')
+        return any(group.risk_level == 'critical' for group in groups)
+
+    def _rbac_is_protected_account(self):
+        """Administrators and Permission Managers: their access is changed by administrators only."""
+        user = self.sudo()
+        return user.has_group('base.group_system') or user.has_group('rbac_manager.permission_group_admin')
+
+    def _rbac_check_role_change(self, role):
+        """Check that the current user may give or take ``role`` from these users.
+
+        Returns True when the change must run with sudo (a Permission Manager has no write
+        access on users), False for an administrator.
+        """
+        if self._rbac_is_admin():
+            return False
+        self._rbac_require_manager()
+        for user in self:
+            if user == self.env.user:
+                raise exceptions.AccessError(_("You cannot change your own roles."))
+            if user._rbac_is_protected_account():
+                raise exceptions.AccessError(_(
+                    "Only an administrator can change the roles of %s.", user.name))
+        if role._rbac_role_is_critical():
+            raise exceptions.AccessError(_(
+                "The role %s gives critical permissions: only an administrator can assign or remove it.",
+                role.name))
+        return True
+
+    @api.model
+    def rbac_viewer_rights(self):
+        """What the current user may do in the RBAC screens."""
+        return {
+            'is_admin': self._rbac_is_admin(),
+            'is_manager': self._rbac_is_manager(),
+            'user_id': self.env.user.id,
+        }
+
     def set_access_end_date(self, kind, target_id, expires_on=False):
         """Change until when the user keeps a role ('role') or an extra permission ('extra')."""
         self.ensure_one()
+        if kind == 'role':
+            role = self.env['res.users'].with_context(active_test=False).browse(target_id)
+            if self._rbac_check_role_change(role):
+                return self.sudo().set_access_end_date(kind, target_id, expires_on)
+        else:
+            self._rbac_require_admin_for_direct()
         field_name = {'role': 'role_user_ids', 'extra': 'direct_group_additions'}.get(kind)
         target = field_name and self.with_context(active_test=False)[field_name].filtered(
             lambda record: record.id == target_id)
@@ -311,6 +387,7 @@ class ResUsers(models.Model):
             user.group_ids = [(6, 0, final_groups.ids)]
 
     def grant_all_permissions(self):
+        self._rbac_require_admin()
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Grant all')
         self = self.with_context(rbac_audit=rbac_audit.id)
@@ -329,7 +406,12 @@ class ResUsers(models.Model):
                     implied_excluded_groups |= implied_groups
                     implied_excluded_groups |= implied_groups.implied_ids
 
-        direct_group_additions = self.env['res.groups'].search([]) - implied_excluded_groups
+        all_groups = self.env['res.groups'].search([])
+        # Critical permissions (Settings, Access Rights...) are never given in bulk: an
+        # administrator gives them one by one. Groups that bring one along are left out too.
+        critical = all_groups.filtered(
+            lambda g: g.risk_level == 'critical' or any(i.risk_level == 'critical' for i in g.all_implied_ids))
+        direct_group_additions = all_groups - implied_excluded_groups - critical
 
         self.write({
             'direct_group_additions': [(4, g.id) for g in direct_group_additions],
@@ -338,6 +420,7 @@ class ResUsers(models.Model):
         self._recompute_all_groups()
 
     def revoke_all_permissions(self):
+        self._rbac_require_admin()
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Revoke all')
         self = self.with_context(rbac_audit=rbac_audit.id)
@@ -357,8 +440,10 @@ class ResUsers(models.Model):
 
     def assign_role(self, role_id, expires_on=False):
         """Assign a role to the user, until ``expires_on`` when it is given"""
-        role = self.browse(role_id)
+        role = self.with_context(active_test=False).browse(role_id)
         self.ensure_one()
+        if self._rbac_check_role_change(role):
+            return self.sudo().assign_role(role_id, expires_on)
         expires_on = self.env['rbac.temporary.access']._parse_end_date(expires_on)
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Add Role -> %s' % role.name)
         self = self.with_context(rbac_audit=rbac_audit.id)
@@ -390,9 +475,11 @@ class ResUsers(models.Model):
         return True
 
     def remove_role(self, role_id):
-        role = self.browse(role_id)
         """Remove a role and only remove groups not needed by other sources"""
+        role = self.with_context(active_test=False).browse(role_id)
         self.ensure_one()
+        if self._rbac_check_role_change(role):
+            return self.sudo().remove_role(role_id)
         rbac_audit = self.env['rbac.audit'].create_log(self, self._removal_audit_method('Remove Role', role.name))
         self = self.with_context(rbac_audit=rbac_audit.id)
 
@@ -420,6 +507,7 @@ class ResUsers(models.Model):
 
     def add_direct_group_additions(self, group_id, expires_on=False):
         """Add a group directly (not through role), until ``expires_on`` when it is given"""
+        self._rbac_require_admin_for_direct()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         expires_on = self.env['rbac.temporary.access']._parse_end_date(expires_on)
@@ -458,6 +546,7 @@ class ResUsers(models.Model):
 
     def remove_direct_group_additions(self, group_id):
         """Remove a direct group addition (doesn't exclude, just removes the override)"""
+        self._rbac_require_admin_for_direct()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, self._removal_audit_method('Remove Extra', group.name))
@@ -488,6 +577,7 @@ class ResUsers(models.Model):
 
     def add_direct_group_exclusions(self, group_id, expires_on=False):
         """Exclude a group (overrides roles), until ``expires_on`` when it is given"""
+        self._rbac_require_admin_for_direct()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         expires_on = self.env['rbac.temporary.access']._parse_end_date(expires_on)
@@ -520,6 +610,7 @@ class ResUsers(models.Model):
 
     def remove_direct_group_exclusions(self, group_id):
         """Remove a group exclusion (allows role-based groups to apply again)"""
+        self._rbac_require_admin_for_direct()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, self._removal_audit_method('Remove Exclude', group.name))
@@ -551,6 +642,7 @@ class ResUsers(models.Model):
 
     def remove_initial_group(self, group_id):
         """Remove a group initial (allows role-based groups to apply again)"""
+        self._rbac_require_admin_for_direct()
         group = self.env['res.groups'].browse(group_id)
         self.ensure_one()
         rbac_audit = self.env['rbac.audit'].create_log(self, 'Remove Initial -> %s' % group.name)

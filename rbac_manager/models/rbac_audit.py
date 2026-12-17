@@ -46,7 +46,8 @@ class RbacAudit(models.Model):
             location = 'N/A'
             user_agent = 'N/A'
 
-        return self.create({
+        # The log is written by the system: nobody, the person acting included, edits or deletes it.
+        return self.sudo().create({
             'ip_address': ip_address,
             'user_agent': user_agent,
             'location': location,

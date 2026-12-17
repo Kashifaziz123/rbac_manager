@@ -74,9 +74,10 @@ class ResUsers(models.Model):
         return {
             'type': 'ir.actions.client',
             'name': 'Manage Access',
-            'tag': 'rbac.super_admin',
+            'tag': 'rbac.manage_access',
             'path': 'manage_access',
             'target': 'self',
+            'context': {'active_id': self[:1].id} if self else {},
         }
 
     @api.model_create_multi

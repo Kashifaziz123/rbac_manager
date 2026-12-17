@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template">
+
+    <t t-name="rbac.ManageAccess">
+        <div class="rbac_ma o_action" t-if="this.state.data">
+            <t t-set="d" t-value="this.state.data"/>
+            <t t-set="v" t-value="this.viewer"/>
+
+            <!-- header -->
+            <div class="ma_card ma_head">
+                <div class="ma_avatar" t-out="this.initials"/>
+                <div class="ma_who">
+                    <h1 t-out="d.user.name"/>
+                    <div class="ma_sub">
+                        <span t-out="d.user.email"/>
+                        <span t-if="d.user.department and d.user.department !== 'No Department'"> · <t t-out="d.user.department"/></span>
+                        <span t-att-class="'ma_chip ma_status_' + d.user.status.key" t-att-title="d.user.status_help">
+                            <span class="ma_dot"/><t t-out="d.user.status.label"/>
+                        </span>
+                    </div>
+                </div>
+                <div class="ma_stats">
+                    <div><b t-out="d.stats.roles"/><span>Roles</span></div>
+                    <div><b t-out="d.stats.permissions"/><span>Permissions</span></div>
+                    <div><b>+<t t-out="d.stats.extra"/></b><span>Extra</span></div>
+                    <div><b t-out="d.stats.excluded"/><span>Excluded</span></div>
+                    <div><b t-out="d.stats.rules"/><span>Access rules</span></div>
+                </div>
+                <div class="ma_head_actions">
+                    <div t-if="v.is_admin" class="ma_drop">
+                        <button type="button" class="ma_btn" t-on-click="this.toggleOps"
+                                t-att-aria-expanded="this.state.opsMenu ? 'true' : 'false'">Access Operations ▾</button>
+                        <div t-if="this.state.opsMenu" class="ma_menu" role="menu">
+                            <button t-foreach="this.operations" t-as="op" t-key="op[0]" type="button" role="menuitem"
+                                    t-att-class="op[0] === 'revokeAll' ? 'ma_danger' : ''"
+                                    t-on-click="() => this.op(op[0])" t-out="op[1]"/>
+                        </div>
+                    </div>
+                    <RBACUserActionsMenu t-if="v.is_admin" userId="d.user.id"
+                                         listAction="'rbac_manager.act_client_rbac_users_directory'"
+                                         openMethod="'client_action_view_super_admin'"/>
+                    <button type="button" class="ma_btn" t-on-click="this.backToUsers">Back to Users</button>
+                </div>
+            </div>
+
+            <div class="ma_grid">
+                <!-- left column -->
+                <div class="ma_side">
+                    <section class="ma_card ma_sec">
+                        <h2>Roles <span class="ma_meta"><t t-out="d.roles.assigned.length"/> of <t t-out="d.roles.assigned.length + d.roles.available.length"/></span></h2>
+                        <div t-if="!d.roles.assigned.length" class="ma_empty">No roles yet.</div>
+                        <div t-foreach="d.roles.assigned" t-as="role" t-key="role.id" class="ma_role">
+                            <div class="ma_role_icon" t-out="role.name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()"/>
+                            <div class="ma_role_body">
+                                <div class="ma_role_name" t-out="role.name"/>
+                                <div class="ma_role_meta">
+                                    <span><t t-out="role.count"/> permissions</span>
+                                    <span t-att-class="'ma_chip ' + (role.expires_on ? 'ma_c_amber' : 'ma_c_gray')" t-out="this.endLabel(role.expires_on)"/>
+                                    <span t-if="role.critical" class="ma_chip ma_c_violet">Critical</span>
+                                    <span class="ma_role_acts" t-if="this.canAssign(role)">
+                                        <button type="button" class="ma_link" t-on-click="() => this.rolePeriod(role)">Period</button>
+                                        <button type="button" class="ma_link ma_link_danger" t-on-click="() => this.removeRole(role)">Remove</button>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div t-if="v.can_change_roles" class="ma_add">
+                            <div class="ma_combo">
+                                <input type="text" class="ma_input" placeholder="Add a role..." aria-label="Add a role"
+                                       t-att-value="this.state.roleQuery"
+                                       t-on-input="(ev) => { this.state.roleQuery = ev.target.value; this.state.roleMenu = true; }"
+                                       t-on-focus="() => this.state.roleMenu = true"
+                                       t-on-blur="() => this.closeRoleMenuSoon()"/>
+                                <div t-if="this.state.roleMenu" class="ma_menu ma_combo_menu" role="listbox">
+                                    <div t-if="!this.roleOptions.length" class="ma_empty">No other roles.</div>
+                                    <button t-foreach="this.roleOptions" t-as="role" t-key="role.id" type="button" role="option"
+                                            t-att-disabled="!this.canAssign(role)" t-on-mousedown.prevent="() => this.pickRole(role)">
+                                        <span t-out="role.name"/>
+                                        <small><t t-out="role.count"/> permissions<t t-if="role.critical and !v.is_admin"> · administrators only</t></small>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div t-if="v.roles_note" class="ma_note ma_note_blue" t-out="v.roles_note"/>
+                    </section>
+
+                    <section class="ma_card ma_sec">
+                        <h2>Access Studio rules</h2>
+                        <div t-if="!d.rules.length" class="ma_empty">No Access Studio rule applies to this user.</div>
+                        <div t-foreach="d.rules" t-as="rule" t-key="rule.id" class="ma_rule">
+                            <div class="ma_rule_top"><b t-out="rule.name"/><span t-att-class="'ma_chip ma_r_' + rule.risk" t-out="this.risk[rule.risk] or rule.risk"/></div>
+                            <div class="ma_muted">Via <t t-out="rule.applied_via"/><t t-if="rule.tags.length"> · <t t-out="rule.tags.join(', ')"/></t></div>
+                        </div>
+                    </section>
+
+                    <section class="ma_card ma_sec ma_recent">
+                        <h2>Recent changes <button t-if="v.is_admin" type="button" class="ma_link" t-on-click="this.openAuditLog">Audit log</button></h2>
+                        <div t-if="!d.recent.length" class="ma_empty">No changes in the last 30 days.</div>
+                        <div t-foreach="d.recent" t-as="rec" t-key="rec_index" class="ma_change">
+                            <div><b t-out="rec.action"/><t t-if="rec.details and rec.details.includes('->')"> · <t t-out="rec.details.split('->').slice(1).join('->').trim()"/></t></div>
+                            <div class="ma_muted"><t t-out="rec.performed_by"/> · <t t-out="rec.ago"/></div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- permissions -->
+                <section class="ma_card ma_sec ma_perms">
+                    <h2>Permissions</h2>
+                    <div class="ma_tools">
+                        <input type="search" class="ma_input ma_search" placeholder="Search permissions..." aria-label="Search permissions"
+                               t-on-input="(ev) => this.state.search = ev.target.value"/>
+                        <div class="ma_tabs" role="tablist">
+                            <button t-foreach="this.filters" t-as="f" t-key="f[0]" type="button" role="tab"
+                                    t-att-aria-selected="this.state.filter === f[0] ? 'true' : 'false'"
+                                    t-att-class="'ma_tab' + (this.state.filter === f[0] ? ' on' : '')"
+                                    t-on-click="() => this.state.filter = f[0]">
+                                <t t-out="f[1]"/><i t-out="f[2]"/>
+                            </button>
+                        </div>
+                    </div>
+                    <div t-if="!v.is_admin" class="ma_note ma_note_amber">
+                        You can assign roles directly. Extra permissions and exclusions go to an administrator for approval.
+                        <b t-if="d.stats.pending"><t t-out="d.stats.pending"/> request<t t-if="d.stats.pending !== 1">s</t> pending.</b>
+                    </div>
+                    <table class="ma_table">
+                        <thead>
+                            <tr><th class="ma_col_name">Permission</th><th>Risk</th><th>Comes from</th><th>Result</th><th class="ma_act"/></tr>
+                        </thead>
+                        <t t-foreach="this.visibleApps" t-as="app" t-key="app.name">
+                            <tbody>
+                                <tr class="ma_app" t-on-click="() => this.toggleApp(app.name)">
+                                    <td colspan="5">
+                                        <span class="ma_caret" t-out="this.state.closed[app.name] ? '▸' : '▾'"/>
+                                        <t t-out="app.name"/>
+                                        <span class="ma_meta"><t t-out="app.permissions.length"/> permissions, <t t-out="app.granted"/> granted</span>
+                                    </td>
+                                </tr>
+                                <t t-if="!this.state.closed[app.name]">
+                                    <tr t-foreach="app.rows" t-as="p" t-key="p.id">
+                                        <td>
+                                            <div class="ma_pname" t-out="p.name"/>
+                                            <div class="ma_pdesc" t-if="p.description" t-out="p.description"/>
+                                        </td>
+                                        <td><span t-att-class="'ma_chip ma_r_' + p.risk" t-out="this.risk[p.risk]"/></td>
+                                        <td>
+                                            <span t-if="p.extra" class="ma_chip ma_c_blue">Extra<t t-if="p.expires_on">, <t t-out="this.endLabel(p.expires_on).toLowerCase()"/></t></span>
+                                            <span t-elif="p.state === 'excluded'" class="ma_chip ma_c_red">Excluded<t t-if="p.expires_on">, <t t-out="this.endLabel(p.expires_on).toLowerCase()"/></t></span>
+                                            <span t-elif="p.source" class="ma_muted" t-out="p.source"/>
+                                            <span t-else="" class="ma_muted">–</span>
+                                            <div t-if="p.extra and p.source !== 'Extra'" class="ma_muted ma_small" t-out="p.source.replace('Extra, ', 'also ')"/>
+                                        </td>
+                                        <td>
+                                            <span t-if="p.state === 'granted'" class="ma_state ma_on">Granted</span>
+                                            <span t-elif="p.state === 'excluded'" class="ma_state ma_ex">Excluded</span>
+                                            <span t-else="" class="ma_state ma_off">Not granted</span>
+                                        </td>
+                                        <td class="ma_act">
+                                            <t t-if="v.is_admin">
+                                                <button t-if="p.extra" type="button" class="ma_link" t-on-click="() => this.extraPeriod(p)">Period</button>
+                                                <button type="button" t-att-class="'ma_pill' + (p.extra ? ' on_extra' : '')"
+                                                        t-att-aria-pressed="p.extra ? 'true' : 'false'"
+                                                        t-att-title="p.extra ? 'Remove the extra permission' : 'Give as an extra permission'"
+                                                        t-on-click="() => this.toggleExtra(p)">+ Extra</button>
+                                                <button type="button" t-att-class="'ma_pill' + (p.state === 'excluded' ? ' on_excl' : '')"
+                                                        t-att-aria-pressed="p.state === 'excluded' ? 'true' : 'false'"
+                                                        t-att-title="p.state === 'excluded' ? 'Remove the exclusion' : 'Exclude for this user'"
+                                                        t-on-click="() => this.toggleExclude(p)">+ Exclude</button>
+                                            </t>
+                                            <t t-else="">
+                                                <t t-set="ra" t-value="this.requestAction(p)"/>
+                                                <span t-if="ra === 'admin_only'" class="ma_muted">Administrators only</span>
+                                                <span t-elif="ra === 'pending'" class="ma_chip ma_c_amber">Request pending</span>
+                                                <button t-elif="ra === 'grant'" type="button" class="ma_btn ma_btn_sm" t-on-click="() => this.request(p, 'grant')">Request access</button>
+                                                <button t-elif="ra === 'deny'" type="button" class="ma_btn ma_btn_sm" t-on-click="() => this.request(p, 'deny')">Request exclusion</button>
+                                                <span t-else="" class="ma_muted">Excluded by an administrator</span>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </t>
+                    </table>
+                    <div t-if="!this.visibleApps.length" class="ma_empty ma_pad">No permission matches.</div>
+                </section>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="rbac.RequestDialog">
+        <Dialog size="'md'" title="this.title" contentClass="'rbac_dialog_buttons rbac_selection_dialog'">
+            <p class="sd_intro">
+                <strong t-out="this.props.permission.full_name"/> for <strong t-out="this.props.user_name"/>.
+                <t t-if="this.props.type === 'grant'">An administrator approves or denies the request; once approved, the user gets it as an extra permission.</t>
+                <t t-else="">An administrator approves or denies the request; once approved, the user loses this permission even if a role gives it.</t>
+            </p>
+            <label class="ma_field">
+                <span>Reason</span>
+                <textarea class="ma_input" rows="3" placeholder="Why is this needed?"
+                          t-on-input="(ev) => this.state.reason = ev.target.value"/>
+            </label>
+            <div t-if="this.props.type === 'grant'" class="ma_field">
+                <span>For how long</span>
+                <div class="ma_periods" role="radiogroup" aria-label="For how long">
+                    <button t-foreach="this.periods" t-as="period" t-key="period.key" type="button" role="radio"
+                            t-att-aria-checked="this.state.period === period.key ? 'true' : 'false'"
+                            t-att-class="'ma_tab' + (this.state.period === period.key ? ' on' : '')"
+                            t-on-click="() => this.state.period = period.key" t-out="period.label"/>
+                </div>
+                <small class="ma_muted">Counted from the approval.</small>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-att-disabled="!this.isValid" t-on-click="() => this.send()">Send request</button>
+                <button class="btn btn-secondary" t-on-click="() => this.props.close()">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

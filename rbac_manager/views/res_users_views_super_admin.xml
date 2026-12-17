@@ -2,7 +2,7 @@
     <data>
         <record id="view_res_users_client_super_admin" model="ir.actions.client">
             <field name="name">Manage Access</field>
-            <field name="tag">rbac.super_admin</field>
+            <field name="tag">rbac.manage_access</field>
             <field name="path">manage_access</field>
         </record>
     </data>

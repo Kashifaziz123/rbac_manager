@@ -41,20 +41,35 @@ class RequestRbacPermission(models.Model):
         collect_recursive(self.group_id.implied_by_ids)
         self.inverse_implied_ids = collected
 
+    def _check_can_decide(self):
+        """Only an administrator approves or denies, and only a request that is still pending."""
+        self.env['res.users']._rbac_require_admin()
+        decided = self.filtered(lambda r: r.state != 'pending')
+        if decided:
+            raise exceptions.UserError(_(
+                "This request was already %s.", dict(self._fields['state'].selection).get(decided[0].state)))
+
     def state_pending(self):
-        self.state = 'pending'
+        self.env['res.users']._rbac_require_admin()
+        self.with_context(rbac_request_decision=True).write({'state': 'pending', 'approved_by': False})
+        return True
 
     def state_approved(self):
-        self.state = 'approved'
-        self.approved_by = self.env.user.id
-        self.assign_permission_type()
+        self._check_can_decide()
+        for record in self:
+            record.with_context(rbac_request_decision=True).write(
+                {'state': 'approved', 'approved_by': self.env.user.id})
+            record.assign_permission_type()
+        return True
 
     def state_denied(self):
-        self.state = 'denied'
-        self.approved_by = self.env.user.id
+        self._check_can_decide()
+        self.with_context(rbac_request_decision=True).write({'state': 'denied', 'approved_by': self.env.user.id})
+        return True
 
     def assign_permission_type(self):
         self.ensure_one()
+        self.env['res.users']._rbac_require_admin()
         user, group = self.user_id, self.group_id
         expires_on = False
         if self.duration_value > 0:
@@ -75,6 +90,49 @@ class RequestRbacPermission(models.Model):
             user.add_direct_group_additions(group.id, expires_on)
         else:
             user.add_direct_group_exclusions(group.id, expires_on)
+
+    @api.model
+    def _check_new_request(self, user, group):
+        """A request may be sent by an administrator or a Permission Manager; critical
+        permissions are never requested, an administrator gives them directly."""
+        self.env['res.users']._rbac_require_manager()
+        if not user.exists() or user.is_user_role:
+            raise exceptions.UserError(_("Please select a user."))
+        if not group.exists():
+            raise exceptions.UserError(_("Please select a permission."))
+        if group.risk_level == 'critical':
+            raise exceptions.UserError(_(
+                "%s is a critical permission: it cannot be requested.", group.full_name or group.name))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            self._check_new_request(
+                self.env['res.users'].sudo().browse(vals.get('user_id')),
+                self.env['res.groups'].sudo().browse(vals.get('group_id')))
+            vals.setdefault('requested_by', self.env.user.id)
+            vals['state'] = 'pending'
+        return super().create(vals_list)
+
+    def write(self, vals):
+        # The decision only changes through Approve / Deny; the rest only by an administrator
+        if not self.env.su and not self.env.context.get('rbac_request_decision'):
+            if vals.keys() & {'state', 'approved_by'}:
+                raise exceptions.AccessError(_("Use Approve or Deny to decide a request."))
+            self.env['res.users']._rbac_require_admin()
+        return super().write(vals)
+
+    @api.model
+    def _cron_close_expired_requests(self):
+        """Deny the requests nobody decided within the approval timeout (RBAC Settings)."""
+        hours = int(self.env['ir.config_parameter'].sudo().get_str('rbac_manager.default_approval_timeout', '48') or 48)
+        limit = fields.Datetime.now() - relativedelta(hours=hours)
+        expired = self.sudo().search([('state', '=', 'pending'), ('create_date', '<=', limit)])
+        Audit = self.env['rbac.audit'].sudo()
+        for record in expired:
+            record.with_context(rbac_request_decision=True).write({'state': 'denied', 'approved_by': False})
+            Audit.create_log(record.user_id, 'Request expired -> %s' % (record.group_id.name or ''))
+        return len(expired)
 
     def _request_card_values(self):
         self.ensure_one()
@@ -107,6 +165,7 @@ class RequestRbacPermission(models.Model):
 
     @api.model
     def get_requests_dashboard(self):
+        self.env['res.users']._rbac_require_manager()
         requests = self.sudo().search([], order='create_date desc, id desc')
         groups = self.env['res.groups'].sudo().search([], order='privilege_id, name')
         users = self.env['res.users'].sudo().search(
@@ -148,6 +207,11 @@ class RequestRbacPermission(models.Model):
         duration_unit = values.get('duration_unit') or 'days'
         if not 0 <= duration_value <= 10000 or duration_unit not in DURATION_UNITS:
             return {'error': True, 'message': _('Please enter a valid duration.')}
+        try:
+            self._check_new_request(self.env['res.users'].sudo().browse(user_id),
+                                    self.env['res.groups'].sudo().browse(group_id))
+        except (exceptions.UserError, exceptions.AccessError) as error:
+            return {'error': True, 'message': str(error)}
         record = self.sudo().create({
             'duration_value': duration_value,
             'duration_unit': duration_unit,

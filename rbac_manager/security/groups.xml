@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="0">
+        <!-- Permission Manager: assigns roles to other users and sends permission requests;
+             an administrator (Settings) approves extra permissions and exclusions. -->
         <record id="permission_group_admin" model="res.groups">
-            <field name="name">Admin Permission Management</field>
+            <field name="name">Permission Manager</field>
+            <field name="comment">Assigns and removes roles of other users. Extra permissions and exclusions go through a request an administrator approves.</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="risk_level">high</field>
         </record>
     </data>
 

@@ -62,9 +62,12 @@
                                 </div>
                             </div>
                             <div t-if="request.state === 'pending'" class="rq_actions">
-                                <button class="rq_btn rq_btn_success" t-on-click="() => this.approveRequest(request)">Approve as + Extra</button>
-                                <button class="rq_btn rq_btn_deny" t-on-click="() => this.denyRequest(request)">Deny</button>
-                                <button class="rq_btn rq_btn_secondary">View Permissions</button>
+                                <t t-if="this.isAdmin">
+                                    <button class="rq_btn rq_btn_success" t-on-click="() => this.approveRequest(request)" t-out="this.approveLabel(request)"/>
+                                    <button class="rq_btn rq_btn_deny" t-on-click="() => this.denyRequest(request)">Deny</button>
+                                </t>
+                                <span t-else="" class="rq_text_muted">Waiting for an administrator<t t-if="request.requested_by"> · sent by <t t-out="request.requested_by"/></t></span>
+                                <button class="rq_btn rq_btn_secondary" t-on-click="() => this.openUserAccess(request)">View Permissions</button>
                             </div>
                             <div t-else="" class="rq_date"><t t-out="request.created_on"/></div>
                         </article>
@@ -96,11 +99,11 @@
                             <div class="rq_radio_row">
                                 <button type="button" t-att-class="'rq_radio_card' + (this.state.requestType === 'grant' ? ' selected' : '')" t-on-click="() => this.setRequestType('grant')">
                                     <strong>+ Extra Permission</strong>
-                                    <small>Request a new permission not in my current role</small>
+                                    <small>Give the user a permission their roles do not include</small>
                                 </button>
                                 <button type="button" t-att-class="'rq_radio_card' + (this.state.requestType === 'deny' ? ' selected' : '')" t-on-click="() => this.setRequestType('deny')">
-                                    <strong>Remove Exclusion</strong>
-                                    <small>Restore a permission that was excluded from my profile</small>
+                                    <strong>Exclude Permission</strong>
+                                    <small>Take a permission away from the user, even if a role gives it</small>
                                 </button>
                             </div>
                         </div>

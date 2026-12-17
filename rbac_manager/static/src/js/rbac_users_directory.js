@@ -93,7 +93,11 @@ export class RBACUsersDirectory extends Component {
             activityTotal: 0,
         });
 
-        onWillStart(async () => this.loadData());
+        this.viewer = {is_admin: false, is_manager: false};
+        onWillStart(async () => {
+            this.viewer = await this.orm.call("res.users", "rbac_viewer_rights", []);
+            await this.loadData();
+        });
         onMounted(() => {
             this._onDocumentClick = (ev) => {
                 if (this.state.actionOpen && !ev.target.closest(".ud_actions_wrap")) {
@@ -118,6 +122,11 @@ export class RBACUsersDirectory extends Component {
             document.removeEventListener("click", this._onDocumentClick);
             document.removeEventListener("keydown", this._onDocumentKeydown);
         });
+    }
+
+    /** Administrators change permissions directly; Permission Managers send requests. */
+    get isAdmin() {
+        return Boolean(this.viewer.is_admin);
     }
 
     async loadData() {

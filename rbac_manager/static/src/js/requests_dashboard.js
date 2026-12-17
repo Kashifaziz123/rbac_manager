@@ -25,6 +25,7 @@ export class RBACRequestsDashboard extends Component {
 
     setup() {
         this.orm = useService("orm");
+        this.action = useService("action");
         this.notification = useService("notification");
         this.userRef = signal.ref();
         this.categoryRef = signal.ref();
@@ -48,7 +49,11 @@ export class RBACRequestsDashboard extends Component {
             durationType: "permanent",
         });
 
-        onWillStart(async () => this.loadData());
+        this.viewer = {is_admin: false};
+        onWillStart(async () => {
+            this.viewer = await this.orm.call("res.users", "rbac_viewer_rights", []);
+            await this.loadData();
+        });
     }
 
     async loadData() {
@@ -106,7 +111,7 @@ export class RBACRequestsDashboard extends Component {
     }
 
     requestTypeLabel(type) {
-        return type === "deny" ? "Remove Exclusion" : "+ Extra";
+        return type === "deny" ? _t("Exclusion") : _t("+ Extra");
     }
 
     openModal() {
@@ -130,6 +135,19 @@ export class RBACRequestsDashboard extends Component {
 
     onDurationTypeChange(ev) {
         this.state.durationType = ev.target.value;
+    }
+
+    get isAdmin() {
+        return Boolean(this.viewer.is_admin);
+    }
+
+    approveLabel(request) {
+        return request.type === "deny" ? _t("Approve exclusion") : _t("Approve as + Extra");
+    }
+
+    async openUserAccess(request) {
+        const action = await this.orm.call("res.users", "client_action_view_super_admin", [[request.user_id]]);
+        return this.action.doAction({...action, context: {active_id: request.user_id}});
     }
 
     async approveRequest(request) {
