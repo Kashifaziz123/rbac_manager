@@ -21,8 +21,8 @@ class ResUsers(models.Model):
     assigned_user_ids = fields.Many2many(
         'res.users',
         'user_role_assignment_rel',
-        'user_id',
         'role_id',
+        'user_id',
         string='Users with this Role',
         domain=[('is_user_role', '=', False)],
         help='Users who have been assigned this role'
@@ -196,8 +196,10 @@ class ResUsers(models.Model):
                     group.inverse_implied_ids)
                 if len(implied_groups):
                     implied_groups = final_groups.browse([g.id for g in implied_groups])
+                    # Only the groups that lead to the excluded one. What they imply besides it
+                    # (e.g. Internal User, or the other apps' groups of "Default access for
+                    # new users") has nothing to do with this exclusion and must stay.
                     implied_excluded_groups |= implied_groups
-                    implied_excluded_groups |= implied_groups.implied_ids
                 final_groups -= group
 
             # 4. Preserve 'initial' sources that are still valid
@@ -513,8 +515,9 @@ class ResUsers(models.Model):
                         if inverse_implied_groups:
                             implied_groups = self.env['res.groups'].browse(
                                 [g.id for g in inverse_implied_groups])
+                            # only the groups leading to the excluded one, not the rest
+                            # of what they imply (same rule as _recompute_all_groups)
                             excluded_groups |= implied_groups
-                            excluded_groups |= implied_groups.mapped('implied_ids')
                 except:
                     pass
 

@@ -4,7 +4,8 @@ import {RBACUserSelectionDialog, RBACRoleSelectionDialog} from "@rbac_manager/js
 import {Component, markup, onMounted, onWillStart, useEffect, useRef, useState} from "@odoo/owl";
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
 import {download} from "@web/core/network/download";
-import {ensureJQuery} from '@web/core/ensure_jquery';
+// Odoo 17 loads jQuery globally: nothing to wait for
+const ensureJQuery = async () => {};
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";

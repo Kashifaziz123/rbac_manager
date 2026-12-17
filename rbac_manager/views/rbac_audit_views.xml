@@ -4,27 +4,26 @@
         <record id="view_audit_client_rbac_audit" model="ir.actions.client">
             <field name="name">RBAC Audit</field>
             <field name="tag">rbac.audit</field>
-            <field name="path">rbac_audit</field>
         </record>
 
         <record id="rbac_audit_list" model="ir.ui.view">
             <field name="name">rbac.audit</field>
             <field name="model">rbac.audit</field>
             <field name="arch" type="xml">
-                <list>
+                <tree>
                     <field name="user_uid"/>
                     <field name="create_uid"/>
                     <field name="method"/>
-                </list>
+                </tree>
             </field>
         </record>
         <record id="rbac_audit_line_list" model="ir.ui.view">
             <field name="name">rbac.audit.line</field>
             <field name="model">rbac.audit.line</field>
             <field name="arch" type="xml">
-                <list>
+                <tree>
                     <field name="field_name"/>
-                </list>
+                </tree>
             </field>
         </record>
 
@@ -32,12 +31,12 @@
         <record id="rbac_audit_act_window" model="ir.actions.act_window">
             <field name="name">rbac.audit</field>
             <field name="res_model">rbac.audit</field>
-            <field name="view_mode">list,form</field>
+            <field name="view_mode">tree,form</field>
         </record>
         <record id="rbac_audit_line_act_window" model="ir.actions.act_window">
             <field name="name">rbac.audit.line</field>
             <field name="res_model">rbac.audit.line</field>
-            <field name="view_mode">list,form</field>
+            <field name="view_mode">tree,form</field>
         </record>
     </data>
 </odoo>

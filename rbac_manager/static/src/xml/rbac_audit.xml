@@ -153,7 +153,6 @@
                                         <div>
                                             <t t-esc="log.method"/>
                                         </div>
-                                        <div class="action-detail">Reason: ???</div>
                                     </td>
                                     <td class="timestamp">
                                         <t t-esc="log.ip_address"/>

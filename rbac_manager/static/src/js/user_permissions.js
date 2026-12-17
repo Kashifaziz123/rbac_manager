@@ -1,6 +1,7 @@
 /* @odoo-module */
 
-import {ensureJQuery} from '@web/core/ensure_jquery';
+// Odoo 17 loads jQuery globally: nothing to wait for
+const ensureJQuery = async () => {};
 import {Component, onMounted, onWillStart} from "@odoo/owl";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";

@@ -1,7 +1,8 @@
 /* @odoo-module */
 
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
-import {ensureJQuery} from '@web/core/ensure_jquery';
+// Odoo 17 loads jQuery globally: nothing to wait for
+const ensureJQuery = async () => {};
 import {Component, onWillStart} from "@odoo/owl";
 import {useService} from "@web/core/utils/hooks";
 import {_t} from "@web/core/l10n/translation";
