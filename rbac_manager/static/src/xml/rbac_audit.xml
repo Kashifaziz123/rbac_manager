@@ -4,22 +4,18 @@
         <div class="container rbac_audit">
             <!-- Tab 2: Full Audit Log -->
             <div id="audit-log" class="tab-content">
-                <div class="stats-grid">
+                <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
                     <div class="stat-card">
-                        <div class="stat-value">??</div>
-                        <div class="stat-label">Total Changes This Month</div>
+                        <div class="stat-value"><t t-esc="this.stats?.changes or 0"/></div>
+                        <div class="stat-label">Changes This Month</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-value">??</div>
-                        <div class="stat-label">Users Modified</div>
+                        <div class="stat-value"><t t-esc="this.stats?.users or 0"/></div>
+                        <div class="stat-label">Users Changed</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-value">??</div>
-                        <div class="stat-label">Active Administrators</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-value">??</div>
-                        <div class="stat-label">Failed Attempts</div>
+                        <div class="stat-value"><t t-esc="this.stats?.admins or 0"/></div>
+                        <div class="stat-label">Administrators Making Changes</div>
                     </div>
                 </div>
 
@@ -27,8 +23,8 @@
                     <div class="card-header">
                         <h3 class="card-title">Permission Audit Log</h3>
                         <div class="action-buttons">
-                            <button class="btn btn-secondary">📥 Export CSV</button>
-                            <button class="btn btn-secondary">📄 Export PDF</button>
+                            <button class="btn btn-secondary" t-on-click="() => this.onExport('csv')">📥 Export CSV</button>
+                            <button class="btn btn-secondary" t-on-click="() => this.onExport('pdf')">📄 Export PDF</button>
                         </div>
                     </div>
 
@@ -152,7 +148,6 @@
                                     <div>
                                         <t t-esc="log.method"/>
                                     </div>
-                                    <div class="action-detail">Reason: ???</div>
                                 </td>
                                 <td class="timestamp">
                                     <t t-esc="log.ip_address"/>

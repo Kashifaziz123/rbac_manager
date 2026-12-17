@@ -416,11 +416,44 @@ class RbacModel(models.Model):
             return {'error': ("Clone from user ERROR: " + str(e))}
 
     @api.model
+    def get_filtered_audit_logs(self, filters):
+        domain = []
+        if filters.get('user_id'):
+            domain.append(('user_uid', '=', int(filters['user_id'])))
+        if filters.get('admin_id'):
+            domain.append(('create_uid', '=', int(filters['admin_id'])))
+        if filters.get('from') and filters.get('to'):
+            domain += [
+                ('create_date', '>=', filters['from'] + ' 00:00:00'),
+                ('create_date', '<=', filters['to'] + ' 23:59:59')
+            ]
+        logs = self.env['rbac.audit'].sudo().search(domain, order="create_date desc")
+
+        return [{
+            'create_date': [l.create_date.strftime('%Y-%m-%d'), l.create_date.strftime('%H:%M:%S')],
+            'create_uid': [l.create_uid.name, l.create_uid.email, l.create_uid.id],
+            'user_uid': [l.user_uid.name or '', l.user_uid.email or '', l.user_uid.id if l.user_uid else ''],
+            'method': l.method or '',
+            'ip_address': l.ip_address or '',
+        } for l in logs]
+
+    @api.model
+    def get_rbac_audit_stats(self):
+        """Figures for the cards on top of the audit log (this calendar month)."""
+        start = fields.Datetime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        logs = self.env['rbac.audit'].sudo().search([('create_date', '>=', start)])
+        return {
+            'changes': len(logs),
+            'users': len(logs.mapped('user_uid')),
+            'admins': len(logs.mapped('create_uid')),
+        }
+
+    @api.model
     def get_initial_rbac_audit(self):
         try:
             logs = []
             actions = set()
-            for x in self.env['rbac.audit'].sudo().search([]):
+            for x in self.env['rbac.audit'].sudo().search([], order='create_date desc, id desc'):
                 group_ids_line = x.line_ids.filtered(lambda z: z.field_name == 'group_ids')
                 if x.method:
                     action_type = x.method.split('->')[0].strip()

@@ -42,7 +42,7 @@
                                     <div class="rbac_card_footer">
                                         <span class="rbac_stat_chip">
                                             <i class="fa fa-lock"/>
-                                            <t t-esc="(record.group_ids.value || []).length"/> permissions
+                                            <t t-esc="(record.group_ids.raw_value || []).length"/> permissions
                                         </span>
                                         <button type="object" name="client_action_view_user_role"
                                                 class="rbac_open_btn">

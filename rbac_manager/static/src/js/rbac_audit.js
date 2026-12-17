@@ -41,6 +41,7 @@ export class RBACAudit extends Component {
     }
     async fetch_data() {
         this.data = await this.orm.call("rbac.model", "get_initial_rbac_audit", []);
+        this.stats = await this.orm.call("rbac.model", "get_rbac_audit_stats", []);
         if (this.data.error) {
             var message = _t("It seems the logs view has errors.")
             this.notification.add(message, {sticky: true, type: "danger"});
@@ -114,8 +115,29 @@ export class RBACAudit extends Component {
     this.data.logs = logs;
     this.render();
 }
+    async onExport(format) {
+    const params = {
+        format,
+        user_id: this.filters.user_id || '',
+        admin_id: this.filters.admin_id || '',
+        from: this.filters.from || '',
+        to: this.filters.to || '',
+        search: this.searchQuery.value || '',
+    };
+
+    const url = `/rbac/audit/export?${new URLSearchParams(params).toString()}`;
+    this.action.doAction({
+        type: 'ir.actions.act_url',
+        url,
+        target: 'self',  // or 'new' if you want new tab
+    });
+}
+
     getInitials(text) {
-        const words = text?.trim().split(/\s+/) || ['', ''];
+        if (!text || typeof text !== "string") {
+            return "--"; // deleted user or no name: never break the whole log
+        }
+        const words = text.trim().split(/\s+/);
         return words[1] ? words[0][0] + words[1][0] : words[0].slice(0, 2);
     }
     async onAdminFilterChange(ev) {
