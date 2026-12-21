@@ -1,30 +1,19 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Role-Based Access Control (RBAC) Manager",
-    "summary": """Take complete control of your Odoo security with enterprise-grade role-based access management. 
-    This advanced solution provides comprehensive access control, smart delegation, risk-based rights management, and complete 
-    audit trails - ensuring your ERP data stays secure while maintaining operational flexibility.
-Key Features:
-
-Advanced RBAC - Enterprise-level role and permission control with granular access rules
-Smart Delegation - Flexible temporary rights delegation without compromising security
-Risk Management - Risk-based rights assessment to identify and mitigate security gaps
-Complete Audit Log - Track all user role changes and permission modifications with detailed history
-Hassle-Free Setup - Intuitive interface that simplifies complex permission management
-
-Perfect for: Organizations requiring strict access controls, compliance requirements, or managing large teams with diverse permission needs.
-Improve your ERP security. Hassle-free.""",
-    "description": """Role-Based Access Control (RBAC) Manager""",
+    "summary": "Roles, temporary access, Access Studio rules, permission requests, a Permission Manager and an audit log of every access change",
+    "description": """Give Odoo users their access through named roles, permanently or until a date. Hide menus and fields or block delete and export with Access Studio, approve requests, and see every change in the audit log.""",
     "version": "20.0.0.0.1",
     "category": "Extra Tools",
     "author": "Alhaditech",
-    "website": "alhaditech.com",
+    "website": "https://alhaditech.com",
+    "support": "support@alhaditech.com",
     'price': 250, 'currency': 'USD',
     'license': 'OPL-1',
     "application": True,
     "installable": True,
     "auto_install": False,
-    'images': ['static/description/rbac.gif'],
+    'images': ['static/description/cover.png'],
     'post_init_hook': 'post_init_hook',
     "depends": ['base', 'web', 'auth_signup', 'account'],
     "data": [
