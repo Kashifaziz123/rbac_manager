@@ -8,7 +8,7 @@
     "author": "Alhaditech",
     "website": "https://alhaditech.com",
     "support": "support@alhaditech.com",
-    'price': 250, 'currency': 'USD',
+    'price': 150, 'currency': 'USD',
     'license': 'OPL-1',
     "application": True,
     "installable": True,
